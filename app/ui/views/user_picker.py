@@ -16,11 +16,9 @@ import flet as ft
 from app.db.repositories import users as users_repo
 from app.ui import strings_es
 
-# Card width: wide enough to read as a desktop dialog rather than a phone
-# strip in the middle of the window.
-_CARD_WIDTH = 680
 _CARD_PADDING = 32
-_FIELD_WIDTH = _CARD_WIDTH - 2 * _CARD_PADDING
+_FORM_WIDTH = 560
+_FIELD_WIDTH = _FORM_WIDTH - 2 * _CARD_PADDING
 
 
 def build_user_picker(
@@ -70,11 +68,11 @@ def build_user_picker(
     select_button = ft.Button(
         strings_es.USER_PICKER_SELECT_BUTTON,
         on_click=on_user_clicked,
-        width=260,
+        width=_FIELD_WIDTH,
         height=48,
     )
     create_button = ft.OutlinedButton(
-        strings_es.USER_PICKER_CREATE_BUTTON, on_click=create_user, width=150
+        strings_es.USER_PICKER_CREATE_BUTTON, on_click=create_user, width=_FIELD_WIDTH
     )
 
     login_children: list[ft.Control] = [
@@ -102,43 +100,36 @@ def build_user_picker(
     return ft.Container(
         expand=True,
         alignment=ft.Alignment.CENTER,
-        content=ft.Container(
-            width=_CARD_WIDTH,
-            padding=ft.Padding.all(_CARD_PADDING),
-            border_radius=16,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
-            border=ft.Border.all(
-                width=1, color=ft.Colors.OUTLINE_VARIANT
-            ),
-            content=ft.Column(
-                [
-                    ft.Text(
-                        strings_es.APP_TITLE, size=30, weight=ft.FontWeight.BOLD
-                    ),
-                    ft.Text(
-                        strings_es.APP_SUBTITLE,
-                        color=ft.Colors.ON_SURFACE_VARIANT,
-                        size=14,
-                    ),
-                    ft.Container(height=16),
-                    # --- Primary: log in as an existing user -----------------
-                    *login_children,
-                    ft.Container(height=20),
-                    # --- Secondary: first-time user creation -----------------
-                    ft.Divider(
-                        height=1, color=ft.Colors.OUTLINE_VARIANT
-                    ),
-                    ft.Container(height=8),
-                    ft.Text(
-                        strings_es.USER_PICKER_CREATE_LABEL,
-                        color=ft.Colors.ON_SURFACE_VARIANT,
-                        size=13,
-                    ),
-                    name_field,
-                    create_button,
-                ],
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=10,
-            ),
+        padding=ft.Padding.symmetric(horizontal=80, vertical=0),
+        content=ft.Column(
+            [
+                ft.Text(
+                    strings_es.APP_TITLE, size=30, weight=ft.FontWeight.BOLD
+                ),
+                ft.Text(
+                    strings_es.APP_SUBTITLE,
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                    size=14,
+                ),
+                ft.Container(height=16),
+                # --- Primary: log in as an existing user -----------------
+                *login_children,
+                ft.Container(height=20),
+                # --- Secondary: first-time user creation -----------------
+                ft.Divider(
+                    height=1, color=ft.Colors.OUTLINE_VARIANT
+                ),
+                ft.Container(height=8),
+                ft.Text(
+                    strings_es.USER_PICKER_CREATE_LABEL,
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                    size=13,
+                ),
+                name_field,
+                create_button,
+            ],
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            alignment=ft.MainAxisAlignment.CENTER,
+            spacing=10,
         ),
     )

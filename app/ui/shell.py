@@ -299,9 +299,8 @@ def build_shell(
             content=ft.Row(
                 [ft.Icon(icon, size=20), ft.Text(label, size=13)],
                 spacing=10,
-                alignment=ft.MainAxisAlignment.CENTER,
             ),
-            padding=ft.Padding.symmetric(horizontal=14, vertical=10),
+            padding=ft.Padding.only(left=14, right=14, top=10, bottom=10),
             border_radius=10,
             margin=ft.Margin.symmetric(horizontal=10, vertical=2),
             ink=True,

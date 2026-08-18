@@ -59,32 +59,30 @@ class CalendarDialog:
         self.dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(strings_es.CALENDAR_TITLE),
-            content=ft.Container(
-                content=ft.Column(
-                    [
-                        ft.Row(
-                            [
-                                ft.IconButton(
-                                    ft.Icons.CHEVRON_LEFT,
-                                    tooltip=strings_es.CALENDAR_PREV,
-                                    on_click=self._prev_month,
-                                ),
-                                self.month_label,
-                                ft.IconButton(
-                                    ft.Icons.CHEVRON_RIGHT,
-                                    tooltip=strings_es.CALENDAR_NEXT,
-                                    on_click=self._next_month,
-                                ),
-                            ],
-                            alignment=ft.MainAxisAlignment.CENTER,
-                            spacing=16,
-                        ),
-                        self.grid,
-                    ],
-                    spacing=8,
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                ),
-                padding=ft.Padding.symmetric(horizontal=4, vertical=4),
+            content=ft.Column(
+                [
+                    ft.Row(
+                        [
+                            ft.IconButton(
+                                ft.Icons.CHEVRON_LEFT,
+                                tooltip=strings_es.CALENDAR_PREV,
+                                on_click=self._prev_month,
+                            ),
+                            self.month_label,
+                            ft.IconButton(
+                                ft.Icons.CHEVRON_RIGHT,
+                                tooltip=strings_es.CALENDAR_NEXT,
+                                on_click=self._next_month,
+                            ),
+                        ],
+                        alignment=ft.MainAxisAlignment.CENTER,
+                        spacing=16,
+                    ),
+                    self.grid,
+                ],
+                spacing=8,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                tight=True,
             ),
             actions=[
                 ft.TextButton(
@@ -92,6 +90,7 @@ class CalendarDialog:
                 ),
                 ft.TextButton(strings_es.COMMON_CANCEL, on_click=lambda e: self._close()),
             ],
+            actions_alignment=ft.MainAxisAlignment.CENTER,
         )
 
     def show(self) -> None:
