@@ -15,6 +15,7 @@ from collections.abc import Callable
 
 import flet as ft
 
+from app.ui.theme import WARNING
 from app.ui.views.common_controller import parse_money_input
 
 
@@ -47,7 +48,7 @@ class PaymentSplit:
             keyboard_type=ft.KeyboardType.NUMBER,
             width=field_width,
         )
-        self.hint = ft.Text("", color=ft.Colors.AMBER_700)
+        self.hint = ft.Text("", color=WARNING)
         self.cash_field.on_change = lambda e: self.update_hint()
         self.qr_field.on_change = lambda e: self.update_hint()
         self.control = ft.Row(

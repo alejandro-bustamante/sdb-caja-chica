@@ -13,6 +13,11 @@ from app.domain.balance import (
     format_cents,
 )
 from app.ui import strings_es
+from app.ui.theme import (
+    BALANCE_BANNER_BG,
+    ON_ACCENT_CONTAINER,
+    ON_ACCENT_CONTAINER_DIM,
+)
 
 
 def build_balance_banner(
@@ -23,12 +28,12 @@ def build_balance_banner(
             [
                 ft.Text(
                     strings_es.BALANCE_LABEL.upper(),
-                    color=ft.Colors.WHITE_70,
+                    color=ON_ACCENT_CONTAINER_DIM,
                     size=14,
                 ),
                 ft.Text(
                     f"$ {format_cents(total_cents)}",
-                    color=ft.Colors.WHITE,
+                    color=ON_ACCENT_CONTAINER,
                     size=44,
                     weight=ft.FontWeight.BOLD,
                 ),
@@ -36,11 +41,11 @@ def build_balance_banner(
                     [
                         ft.Text(
                             f"{strings_es.BALANCE_CASH_LABEL}: $ {format_cents(cash_cents)}",
-                            color=ft.Colors.WHITE,
+                            color=ON_ACCENT_CONTAINER,
                         ),
                         ft.Text(
                             f"{strings_es.BALANCE_QR_LABEL}: $ {format_cents(qr_cents)}",
-                            color=ft.Colors.WHITE,
+                            color=ON_ACCENT_CONTAINER,
                         ),
                     ],
                     spacing=24,
@@ -49,7 +54,7 @@ def build_balance_banner(
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=4,
         ),
-        bgcolor=ft.Colors.GREEN_700,
+        bgcolor=BALANCE_BANNER_BG,
         padding=ft.Padding.all(24),
         width=float("inf"),
         border_radius=12,
@@ -69,18 +74,18 @@ class BalanceBanner:
     def __init__(self) -> None:
         self._total_text = ft.Text(
             "$ 0.00",
-            color=ft.Colors.WHITE,
+            color=ON_ACCENT_CONTAINER,
             size=44,
             weight=ft.FontWeight.BOLD,
         )
-        self._cash_text = ft.Text("", color=ft.Colors.WHITE)
-        self._qr_text = ft.Text("", color=ft.Colors.WHITE)
+        self._cash_text = ft.Text("", color=ON_ACCENT_CONTAINER)
+        self._qr_text = ft.Text("", color=ON_ACCENT_CONTAINER)
         self.control = ft.Container(
             content=ft.Column(
                 [
                     ft.Text(
                         strings_es.BALANCE_LABEL.upper(),
-                        color=ft.Colors.WHITE_70,
+                        color=ON_ACCENT_CONTAINER_DIM,
                         size=14,
                     ),
                     self._total_text,
@@ -92,7 +97,7 @@ class BalanceBanner:
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=4,
             ),
-            bgcolor=ft.Colors.GREEN_700,
+            bgcolor=BALANCE_BANNER_BG,
             padding=ft.Padding.all(24),
             width=float("inf"),
             border_radius=12,

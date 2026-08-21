@@ -14,6 +14,7 @@ from app.domain.balance import format_cents
 from app.domain.validation import ValidationError
 from app.ui import strings_es
 from app.ui.session import Session
+from app.ui.theme import CARD_BORDER, DANGER, SUCCESS, TEXT_MUTED, TEXT_SECONDARY
 from app.ui.views import debts_controller
 
 
@@ -30,7 +31,7 @@ def build(
             page.update()
 
     show_settled = ft.Switch(label=strings_es.DEBTS_SHOW_SETTLED, value=False)
-    status_text = ft.Text("", color=ft.Colors.RED_700)
+    status_text = ft.Text("", color=DANGER)
     open_list = ft.Column(spacing=6, expand=True, scroll=ft.ScrollMode.AUTO)
     settled_list = ft.Column(spacing=6, expand=True, scroll=ft.ScrollMode.AUTO)
 
@@ -59,7 +60,7 @@ def build(
             debts_repo.mark_debt_paid(conn, logical_id, session.user_id)
         except ValidationError as exc:
             status_text.value = strings_es.DEBTS_WRITE_ERROR.format(message=exc)
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
             _update()
             return
         _set_success(strings_es.DEBTS_SUCCESS_PAID)
@@ -88,7 +89,7 @@ def build(
 
     def _set_success(message: str) -> None:
         status_text.value = message
-        status_text.color = ft.Colors.GREEN_700
+        status_text.color = SUCCESS
 
     def _build_open_row(debt) -> ft.Control:
         logical_id = debt.logical_id
@@ -98,7 +99,7 @@ def build(
             keyboard_type=ft.KeyboardType.NUMBER,
             width=160,
         )
-        error_field = ft.Text("", color=ft.Colors.RED_700)
+        error_field = ft.Text("", color=DANGER)
         abono_row = ft.Row(
             [
                 amount_field,
@@ -115,7 +116,7 @@ def build(
         )
         row_controls: list[ft.Control] = [
             ft.Text(debt.customer_name or "?", width=140),
-            ft.Text(note, width=220, color=ft.Colors.GREY_700),
+            ft.Text(note, width=220, color=TEXT_SECONDARY),
             ft.Text(f"$ {format_cents(debt.total)}", width=90),
             ft.Text(f"$ {format_cents(debt.paid)}", width=90),
             ft.Text(
@@ -147,7 +148,7 @@ def build(
         return ft.Container(
             content=ft.Column(children, spacing=4),
             padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-            border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+            border=ft.Border.all(width=1, color=CARD_BORDER),
             border_radius=8,
         )
 
@@ -161,7 +162,7 @@ def build(
             content=ft.Row(
                 [
                     ft.Text(debt.customer_name or "?", width=140),
-                    ft.Text(note, width=220, color=ft.Colors.GREY_700),
+                    ft.Text(note, width=220, color=TEXT_SECONDARY),
                     ft.Text(f"$ {format_cents(debt.total)}", width=90),
                     ft.Text(f"$ {format_cents(debt.paid)}", width=90),
                     ft.Text("$ 0.00", width=100, weight=ft.FontWeight.BOLD),
@@ -171,7 +172,7 @@ def build(
                 run_spacing=6,
             ),
             padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-            border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+            border=ft.Border.all(width=1, color=CARD_BORDER),
             border_radius=8,
         )
 
@@ -179,7 +180,7 @@ def build(
         open_rows = debts_repo.list_open_debts(conn)
         if not open_rows:
             open_list.controls = [
-                ft.Text(strings_es.DEBTS_EMPTY_OPEN, color=ft.Colors.GREY_600)
+                ft.Text(strings_es.DEBTS_EMPTY_OPEN, color=TEXT_MUTED)
             ]
         else:
             open_list.controls = [_header_row()] + [
@@ -189,7 +190,7 @@ def build(
         if show_settled.value:
             if not settled_rows:
                 settled_list.controls = [
-                    ft.Text(strings_es.DEBTS_EMPTY_SETTLED, color=ft.Colors.GREY_600)
+                    ft.Text(strings_es.DEBTS_EMPTY_SETTLED, color=TEXT_MUTED)
                 ]
             else:
                 settled_list.controls = [_header_row()] + [

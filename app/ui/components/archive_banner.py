@@ -12,6 +12,7 @@ from __future__ import annotations
 import flet as ft
 
 from app.ui import strings_es
+from app.ui.theme import ARCHIVE_BANNER_BG, WARNING
 
 
 class ArchiveBanner:
@@ -24,17 +25,17 @@ class ArchiveBanner:
     def __init__(self) -> None:
         self._filename_text = ft.Text(
             "",
-            color=ft.Colors.WHITE,
+            color=WARNING,
             opacity=0.9,
             size=13,
         )
         self.control = ft.Container(
             content=ft.Row(
                 [
-                    ft.Icon(ft.Icons.LOCK_OUTLINE, color=ft.Colors.WHITE),
+                    ft.Icon(ft.Icons.LOCK_OUTLINE, color=WARNING),
                     ft.Text(
                         strings_es.ARCHIVE_READ_ONLY_LABEL,
-                        color=ft.Colors.WHITE,
+                        color=WARNING,
                         weight=ft.FontWeight.BOLD,
                         size=16,
                     ),
@@ -42,7 +43,7 @@ class ArchiveBanner:
                 ],
                 spacing=8,
             ),
-            bgcolor=ft.Colors.DEEP_ORANGE_800,
+            bgcolor=ARCHIVE_BANNER_BG,
             padding=ft.Padding.symmetric(horizontal=16, vertical=10),
             width=float("inf"),
         )

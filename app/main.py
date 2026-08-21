@@ -17,6 +17,7 @@ from app.db.repositories import users as users_repo
 from app.ui import strings_es
 from app.ui.session import Session
 from app.ui.shell import build_shell
+from app.ui.theme import apply_theme
 from app.ui.views.user_picker import build_user_picker
 
 APP_NAME = "SDB Caja Chica"
@@ -41,6 +42,7 @@ def resolve_db_path() -> Path:
 
 def main(page: ft.Page) -> None:
     page.title = strings_es.APP_TITLE
+    apply_theme(page)
 
     db_path = resolve_db_path()
     migrate(db_path)

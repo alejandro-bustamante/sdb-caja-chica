@@ -14,6 +14,7 @@ from app.db.repositories import products as products_repo
 from app.ui import strings_es
 from app.ui.components.payment_split import PaymentSplit
 from app.ui.session import Session
+from app.ui.theme import CARD_BORDER, DANGER, SUCCESS, TEXT_MUTED, TEXT_SECONDARY
 from app.ui.views import restock_controller
 from app.ui.views.common_controller import (
     format_items_summary,
@@ -64,17 +65,17 @@ def build(
     )
     expense_desc_field = ft.TextField(label=strings_es.RESTOCK_EXPENSE_DESC_LABEL)
     expense_hint = ft.Text(
-        strings_es.RESTOCK_PAYMENT_HINT, color=ft.Colors.GREY_600, size=12
+        strings_es.RESTOCK_PAYMENT_HINT, color=TEXT_MUTED, size=12
     )
     submit_button = ft.Button(strings_es.RESTOCK_SUBMIT_BUTTON, width=240)
-    status_text = ft.Text("", color=ft.Colors.RED_700)
+    status_text = ft.Text("", color=DANGER)
 
     lines_list = ft.Column(spacing=4, expand=True, scroll=ft.ScrollMode.AUTO)
 
     def _list_lines() -> None:
         if not lines:
             lines_list.controls = [
-                ft.Text(strings_es.RESTOCK_EMPTY_ITEMS, color=ft.Colors.GREY_600)
+                ft.Text(strings_es.RESTOCK_EMPTY_ITEMS, color=TEXT_MUTED)
             ]
         else:
             lines_list.controls = [
@@ -102,7 +103,7 @@ def build(
         )
         if error is not None:
             status_text.value = error
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
             _update()
             return
         assert product is not None and quantity is not None
@@ -119,7 +120,7 @@ def build(
     def _submit(e) -> None:
         if not lines:
             status_text.value = strings_es.RESTOCK_EMPTY_ITEMS
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
             _update()
             return
         expense_error = restock_controller.expense_payments_error(
@@ -127,7 +128,7 @@ def build(
         )
         if expense_error is not None:
             status_text.value = expense_error
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
             _update()
             return
         expense_payments = restock_controller.build_expense_payments(
@@ -144,14 +145,14 @@ def build(
             )
         except Exception as exc:  # noqa: BLE001 - surfaced to the user
             status_text.value = strings_es.RESTOCK_WRITE_ERROR.format(message=exc)
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
             _update()
             return
         lines.clear()
         expense_split.clear()
         expense_desc_field.value = ""
         status_text.value = strings_es.RESTOCK_SUCCESS
-        status_text.color = ft.Colors.GREEN_700
+        status_text.color = SUCCESS
         _list_lines()
         reload_recent()
         on_change()
@@ -188,12 +189,12 @@ def build(
                         f"{format_timestamp(int(row['timestamp']))}  •  {summary}",
                         weight=ft.FontWeight.BOLD,
                     ),
-                    ft.Text(expense_display, color=ft.Colors.GREY_700),
+                    ft.Text(expense_display, color=TEXT_SECONDARY),
                 ],
                 spacing=4,
             ),
             padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-            border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+            border=ft.Border.all(width=1, color=CARD_BORDER),
             border_radius=8,
             margin=ft.Margin.symmetric(vertical=4),
         )
@@ -202,7 +203,7 @@ def build(
         rows = batches_repo.list_recent_batches(conn, limit=50)
         if not rows:
             recent_list.controls = [
-                ft.Text(strings_es.RESTOCK_EMPTY_RECENT, color=ft.Colors.GREY_600)
+                ft.Text(strings_es.RESTOCK_EMPTY_RECENT, color=TEXT_MUTED)
             ]
         else:
             recent_list.controls = [_build_recent_row(r) for r in rows]
@@ -226,7 +227,7 @@ def build(
                 ft.Text(strings_es.RESTOCK_ITEMS_TITLE, weight=ft.FontWeight.BOLD),
                 ft.Container(
                     content=lines_list,
-                    border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+                    border=ft.Border.all(width=1, color=CARD_BORDER),
                     border_radius=8,
                     padding=8,
                     height=160,

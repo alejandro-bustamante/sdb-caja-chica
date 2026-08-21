@@ -13,6 +13,7 @@ from app.db.repositories import cash_counts as cash_counts_repo
 from app.domain.balance import compute_expected_cash, format_cents
 from app.ui import strings_es
 from app.ui.session import Session
+from app.ui.theme import CARD_BORDER, DANGER, SUCCESS, TEXT_MUTED, TEXT_SECONDARY, WARNING
 from app.ui.views import cash_counts_controller
 from app.ui.views.common_controller import format_timestamp
 
@@ -34,7 +35,7 @@ def build(
     )
     note_field = ft.TextField(label=strings_es.ARQUEO_NOTE_LABEL, expand=True)
     record_button = ft.Button(strings_es.ARQUEO_RECORD_BUTTON)
-    status_text = ft.Text("", color=ft.Colors.RED_700)
+    status_text = ft.Text("", color=DANGER)
     result_text = ft.Text(
         "",
         size=22,
@@ -48,7 +49,7 @@ def build(
         error = cash_counts_controller.counted_cash_error(counted_field.value)
         if error is not None:
             status_text.value = error
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
             result_text.visible = False
             _update()
             return
@@ -59,9 +60,9 @@ def build(
         )
         result_text.value = cash_counts_controller.result_message(counted, expected)
         if counted == expected:
-            result_text.color = ft.Colors.GREEN_700
+            result_text.color = SUCCESS
         else:
-            result_text.color = ft.Colors.RED_700 if counted < expected else ft.Colors.AMBER_700
+            result_text.color = DANGER if counted < expected else WARNING
         result_text.visible = True
         status_text.value = ""
         counted_field.value = ""
@@ -84,12 +85,12 @@ def build(
                     ft.Text(f"$ {format_cents(int(row['counted_cash']))}", width=100),
                     ft.Text(f"$ {format_cents(int(row['expected_cash']))}", width=100),
                     ft.Text(diff_text, width=100, weight=ft.FontWeight.BOLD),
-                    ft.Text(row["note"] or "", expand=True, color=ft.Colors.GREY_700),
+                    ft.Text(row["note"] or "", expand=True, color=TEXT_SECONDARY),
                 ],
                 spacing=10,
             ),
             padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-            border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+            border=ft.Border.all(width=1, color=CARD_BORDER),
             border_radius=8,
         )
 
@@ -97,7 +98,7 @@ def build(
         rows = cash_counts_repo.list_cash_counts(conn, limit=50)
         if not rows:
             history_list.controls = [
-                ft.Text(strings_es.ARQUEO_EMPTY_HISTORY, color=ft.Colors.GREY_600)
+                ft.Text(strings_es.ARQUEO_EMPTY_HISTORY, color=TEXT_MUTED)
             ]
         else:
             header = ft.Row(

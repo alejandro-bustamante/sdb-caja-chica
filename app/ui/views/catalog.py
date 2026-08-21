@@ -12,6 +12,15 @@ from app.db.repositories import products as products_repo
 from app.domain.balance import compute_current_stock, format_cents
 from app.ui import strings_es
 from app.ui.session import Session
+from app.ui.theme import (
+    CARD_BORDER,
+    DANGER,
+    NEUTRAL_BADGE_BG,
+    NEUTRAL_BADGE_FG,
+    SUCCESS,
+    TEXT_MUTED,
+    TEXT_SECONDARY,
+)
 from app.ui.views import catalog_controller
 
 
@@ -32,7 +41,7 @@ def build(
         label=strings_es.CATALOG_PRICE_LABEL, keyboard_type=ft.KeyboardType.NUMBER, width=140
     )
     create_button = ft.Button(strings_es.CATALOG_CREATE_BUTTON)
-    create_status = ft.Text("", color=ft.Colors.RED_700)
+    create_status = ft.Text("", color=DANGER)
     show_inactive = ft.Switch(label=strings_es.CATALOG_SHOW_INACTIVE, value=False)
     product_list = ft.Column(spacing=6, expand=True, scroll=ft.ScrollMode.AUTO)
 
@@ -41,7 +50,7 @@ def build(
         visible = [p for p in products if show_inactive.value or p.active]
         if not visible:
             product_list.controls = [
-                ft.Text(strings_es.CATALOG_NO_PRODUCTS, color=ft.Colors.GREY_600)
+                ft.Text(strings_es.CATALOG_NO_PRODUCTS, color=TEXT_MUTED)
             ]
         else:
             product_list.controls = [_build_product_row(p) for p in visible]
@@ -56,10 +65,10 @@ def build(
         inactive_badge = ft.Container(
             content=ft.Text(
                 strings_es.CATALOG_INACTIVE_BADGE,
-                color=ft.Colors.WHITE,
+                color=NEUTRAL_BADGE_FG,
                 size=11,
             ),
-            bgcolor=ft.Colors.GREY_500,
+            bgcolor=NEUTRAL_BADGE_BG,
             padding=ft.Padding.symmetric(horizontal=6, vertical=2),
             border_radius=6,
             visible=not product.active,
@@ -96,7 +105,7 @@ def build(
         return ft.Container(
             content=ft.Row(row_controls, spacing=10),
             padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-            border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+            border=ft.Border.all(width=1, color=CARD_BORDER),
             border_radius=8,
         )
 
@@ -115,14 +124,14 @@ def build(
             keyboard_type=ft.KeyboardType.NUMBER,
         )
         reason_input = ft.TextField(label=strings_es.CATALOG_REASON_LABEL)
-        error_text = ft.Text("", color=ft.Colors.RED_700)
+        error_text = ft.Text("", color=DANGER)
         dialog = ft.AlertDialog(
             title=ft.Text(strings_es.CATALOG_CHANGE_PRICE_BUTTON),
             content=ft.Column(
                 [
                     ft.Text(
                         strings_es.CATALOG_PREVIOUS_PRICE.format(price=previous_text),
-                        color=ft.Colors.GREY_700,
+                        color=TEXT_SECONDARY,
                     ),
                     price_input,
                     reason_input,
@@ -152,7 +161,7 @@ def build(
             )
             _close(dialog)
             create_status.value = strings_es.CATALOG_SUCCESS_PRICE
-            create_status.color = ft.Colors.GREEN_700
+            create_status.color = SUCCESS
             _list()
 
         def _close(dlg) -> None:
@@ -167,7 +176,7 @@ def build(
         error = catalog_controller.create_form_error(name_field.value, price_field.value)
         if error is not None:
             create_status.value = error
-            create_status.color = ft.Colors.RED_700
+            create_status.color = DANGER
             _update()
             return
         parsed = catalog_controller.parse_money_input(price_field.value)
@@ -179,7 +188,7 @@ def build(
             session.user_id,
         )
         create_status.value = strings_es.CATALOG_SUCCESS_CREATED
-        create_status.color = ft.Colors.GREEN_700
+        create_status.color = SUCCESS
         name_field.value = ""
         price_field.value = ""
         _list()

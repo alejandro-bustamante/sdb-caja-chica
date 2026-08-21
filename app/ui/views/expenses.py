@@ -15,6 +15,15 @@ from app.domain.balance import format_cents
 from app.ui import strings_es
 from app.ui.components.payment_split import PaymentSplit
 from app.ui.session import Session
+from app.ui.theme import (
+    ACCENT_CONTAINER,
+    CARD_BORDER,
+    DANGER,
+    ON_ACCENT_CONTAINER,
+    SUCCESS,
+    TEXT_MUTED,
+    TEXT_SECONDARY,
+)
 from app.ui.views import expenses_controller
 from app.ui.views.common_controller import (
     format_payment_breakdown,
@@ -43,16 +52,16 @@ def build(
         message_builder=payment_split_status,
         field_width=140,
     )
-    payment_hint = ft.Text(strings_es.EXPENSES_CASH_QR_HINT, color=ft.Colors.GREY_600, size=12)
+    payment_hint = ft.Text(strings_es.EXPENSES_CASH_QR_HINT, color=TEXT_MUTED, size=12)
     submit_button = ft.Button(strings_es.EXPENSES_CREATE_BUTTON)
-    status_text = ft.Text("", color=ft.Colors.RED_700)
+    status_text = ft.Text("", color=DANGER)
     expenses_list = ft.Column(spacing=6, expand=True, scroll=ft.ScrollMode.AUTO)
 
     def _list() -> None:
         rows = expenses_repo.list_current_expenses(conn, limit=100)
         if not rows:
             expenses_list.controls = [
-                ft.Text(strings_es.EXPENSES_EMPTY_LIST, color=ft.Colors.GREY_600)
+                ft.Text(strings_es.EXPENSES_EMPTY_LIST, color=TEXT_MUTED)
             ]
         else:
             expenses_list.controls = [_build_expense_row(r) for r in rows]
@@ -67,10 +76,10 @@ def build(
         badge = ft.Container(
             content=ft.Text(
                 strings_es.EXPENSES_BADGE_LINKED,
-                color=ft.Colors.WHITE,
+                color=ON_ACCENT_CONTAINER,
                 size=11,
             ),
-            bgcolor=ft.Colors.BLUE_700,
+            bgcolor=ACCENT_CONTAINER,
             padding=ft.Padding.symmetric(horizontal=6, vertical=2),
             border_radius=6,
             visible=linked_to_batch,
@@ -84,7 +93,7 @@ def build(
                     ),
                     ft.Text(
                         f"{format_timestamp(int(row['timestamp']))}  •  {row['user_name']}  •  {breakdown}",
-                        color=ft.Colors.GREY_700,
+                        color=TEXT_SECONDARY,
                         size=12,
                     ),
                 ],
@@ -107,7 +116,7 @@ def build(
         return ft.Container(
             content=ft.Row(row_controls, spacing=10),
             padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-            border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+            border=ft.Border.all(width=1, color=CARD_BORDER),
             border_radius=8,
         )
 
@@ -117,7 +126,7 @@ def build(
         )
         if error is not None:
             status_text.value = error
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
             _update()
             return
         payments = expenses_controller.build_payments(
@@ -141,7 +150,7 @@ def build(
                 conn, (description_field.value or "").strip(), payments, session.user_id
             )
             status_text.value = strings_es.EXPENSES_SUCCESS_CREATED
-        status_text.color = ft.Colors.GREEN_700
+        status_text.color = SUCCESS
         description_field.value = ""
         payment_split.clear()
         _list()
@@ -183,7 +192,7 @@ def build(
             expenses_repo.void_expense(conn, expense_logical_id, session.user_id)
             _close(dlg)
             status_text.value = strings_es.EXPENSES_SUCCESS_VOIDED
-            status_text.color = ft.Colors.GREEN_700
+            status_text.color = SUCCESS
             _list()
             on_change()
 

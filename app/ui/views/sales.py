@@ -19,6 +19,15 @@ from app.domain.validation import ValidationError
 from app.ui import strings_es
 from app.ui.components.payment_split import PaymentSplit
 from app.ui.session import Session
+from app.ui.theme import (
+    CARD_BORDER,
+    DANGER,
+    EDIT_BANNER_BG,
+    EDIT_BANNER_FG,
+    SUCCESS,
+    TEXT_MUTED,
+    WARNING,
+)
 from app.ui.views import sales_controller
 from app.ui.views.common_controller import (
     format_items_summary,
@@ -71,7 +80,7 @@ def build(
 
     cart_list = ft.Column(spacing=4, expand=True, scroll=ft.ScrollMode.AUTO)
     total_text = ft.Text("", size=18, weight=ft.FontWeight.BOLD)
-    status_text = ft.Text("", color=ft.Colors.RED_700)
+    status_text = ft.Text("", color=DANGER)
 
     credit_switch = ft.Switch(label=strings_es.SALES_CREDIT_LABEL, value=False)
 
@@ -96,7 +105,7 @@ def build(
     submit_button = ft.Button(strings_es.SALES_SUBMIT_BUTTON, width=240)
     edit_banner = ft.Container(
         content=ft.Row([]),
-        bgcolor=ft.Colors.AMBER_100,
+        bgcolor=EDIT_BANNER_BG,
         padding=10,
         border_radius=8,
         visible=False,
@@ -105,7 +114,7 @@ def build(
 
     def _set_status(message: str, *, success: bool = False) -> None:
         status_text.value = message
-        status_text.color = ft.Colors.GREEN_700 if success else ft.Colors.RED_700
+        status_text.color = SUCCESS if success else DANGER
 
     def redraw_cart() -> None:
         rows: list[ft.Control] = []
@@ -121,7 +130,7 @@ def build(
                         ft.Text(sales_controller.format_line_summary(line), expand=True),
                         ft.Text(
                             strings_es.SALES_OVERRIDE_BADGE,
-                            color=ft.Colors.AMBER_700,
+                            color=WARNING,
                             visible=line.overridden,
                             size=12,
                         ),
@@ -136,7 +145,7 @@ def build(
             )
         if not rows:
             rows.append(
-                ft.Text(strings_es.SALES_CART_EMPTY, color=ft.Colors.GREY_600)
+                ft.Text(strings_es.SALES_CART_EMPTY, color=TEXT_MUTED)
             )
         cart_list.controls = rows
         total_text.value = strings_es.SALES_TOTAL_LABEL.format(
@@ -197,7 +206,7 @@ def build(
             keyboard_type=ft.KeyboardType.NUMBER,
             value=format_cents(cart[index].unit_price),
         )
-        error_text = ft.Text("", color=ft.Colors.RED_700)
+        error_text = ft.Text("", color=DANGER)
         dialog = ft.AlertDialog(
             title=ft.Text(strings_es.SALES_OVERRIDE_TITLE),
             content=ft.Column([price_field, error_text]),
@@ -343,7 +352,7 @@ def build(
             [
                 ft.Text(
                     strings_es.SALES_EDIT_MODE.format(logical_id=editing_logical_id),
-                    color=ft.Colors.BROWN_900,
+                    color=EDIT_BANNER_FG,
                 ),
                 cancel_edit_button,
             ],
@@ -441,7 +450,7 @@ def build(
         return ft.Container(
             content=ft.Row(row_controls, spacing=8),
             padding=ft.Padding.symmetric(horizontal=8, vertical=4),
-            border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+            border=ft.Border.all(width=1, color=CARD_BORDER),
             border_radius=8,
             margin=ft.Margin.symmetric(vertical=4),
         )
@@ -458,7 +467,7 @@ def build(
         )
         if not recent_rows:
             recent_col.controls = [
-                ft.Text(strings_es.SALES_EMPTY_RECENT, color=ft.Colors.GREY_600)
+                ft.Text(strings_es.SALES_EMPTY_RECENT, color=TEXT_MUTED)
             ]
         else:
             recent_col.controls = [_build_recent_row(r) for r in recent_rows]
@@ -485,7 +494,7 @@ def build(
                 ft.Text(strings_es.SALES_CART_TITLE, weight=ft.FontWeight.BOLD),
                 ft.Container(
                     content=cart_list,
-                    border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+                    border=ft.Border.all(width=1, color=CARD_BORDER),
                     border_radius=8,
                     padding=8,
                     height=180,

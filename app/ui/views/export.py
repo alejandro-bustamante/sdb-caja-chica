@@ -19,6 +19,7 @@ from app.services import excel_export
 from app.ui import strings_es
 from app.ui.components.calendar_picker import CalendarDialog
 from app.ui.session import Session
+from app.ui.theme import DANGER, SUCCESS, TEXT_SECONDARY
 from app.ui.views import export_controller
 
 
@@ -62,7 +63,7 @@ def build(
         on_click=lambda e: _open_calendar(date_to_field),
     )
     export_button = ft.Button(strings_es.EXPORT_BUTTON, width=200)
-    status_text = ft.Text("", color=ft.Colors.RED_700)
+    status_text = ft.Text("", color=DANGER)
 
     async def _on_export(e) -> None:
         date_from, date_to, error = export_controller.validate_range(
@@ -70,7 +71,7 @@ def build(
         )
         if error is not None or date_from is None or date_to is None:
             status_text.value = error or strings_es.EXPORT_INVALID_DATE
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
             _update()
             return
         picker = ft.FilePicker()
@@ -85,10 +86,10 @@ def build(
         try:
             excel_export.export_range(conn, date_from, date_to, Path(path))
             status_text.value = strings_es.EXPORT_SUCCESS.format(path=path)
-            status_text.color = ft.Colors.GREEN_700
+            status_text.color = SUCCESS
         except Exception as exc:  # noqa: BLE001 - surfaced to the user
             status_text.value = strings_es.EXPORT_ERROR.format(message=exc)
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
         _update()
 
     export_button.on_click = _on_export
@@ -98,7 +99,7 @@ def build(
         content=ft.Column(
             [
                 ft.Text(strings_es.EXPORT_TITLE, size=20, weight=ft.FontWeight.BOLD),
-                ft.Text(strings_es.EXPORT_SUBTITLE, color=ft.Colors.GREY_700, size=13),
+                ft.Text(strings_es.EXPORT_SUBTITLE, color=TEXT_SECONDARY, size=13),
                 ft.Row(
                     [date_from_field, date_to_field, export_button],
                     spacing=12,

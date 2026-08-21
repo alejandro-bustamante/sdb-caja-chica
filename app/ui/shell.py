@@ -25,6 +25,7 @@ from app.ui.components.archive_banner import ArchiveBanner
 from app.ui.components.balance_banner import BalanceBanner
 from app.ui.components.user_bar import build_user_bar
 from app.ui.session import Session
+from app.ui.theme import ACCENT, DANGER, ON_ACCENT, ON_SURFACE_VARIANT, SUCCESS
 from app.ui.views import (
     audit as audit_view,
 )
@@ -106,7 +107,7 @@ def build_shell(
     def _show_message(message: str, *, is_error: bool) -> None:
         if page is None:
             return
-        color = ft.Colors.RED_900 if is_error else ft.Colors.GREEN_900
+        color = DANGER if is_error else SUCCESS
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(strings_es.MENU_ACTIONS),
@@ -285,12 +286,12 @@ def build_shell(
             selected = key == selected_key
             icon = container.content.controls[0]  # ft.Icon
             label = container.content.controls[1]  # ft.Text
-            container.bgcolor = ft.Colors.PRIMARY if selected else None
+            container.bgcolor = ACCENT if selected else None
             icon.color = (
-                ft.Colors.ON_PRIMARY if selected else ft.Colors.ON_SURFACE_VARIANT
+                ON_ACCENT if selected else ON_SURFACE_VARIANT
             )
             label.color = (
-                ft.Colors.ON_PRIMARY if selected else ft.Colors.ON_SURFACE_VARIANT
+                ON_ACCENT if selected else ON_SURFACE_VARIANT
             )
             label.weight = ft.FontWeight.BOLD if selected else ft.FontWeight.NORMAL
 
@@ -311,7 +312,7 @@ def build_shell(
 
     rail = ft.Container(
         width=200,
-        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+        bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
         content=ft.Column(
             [
                 ft.Container(

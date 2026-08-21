@@ -32,6 +32,18 @@ from app.domain import audit
 from app.services import excel_export
 from app.ui import strings_es
 from app.ui.session import Session
+from app.ui.theme import (
+    ACCENT_CONTAINER,
+    CARD_BORDER,
+    DANGER,
+    DETAIL_BG,
+    NEUTRAL_BADGE_BG,
+    ON_ACCENT_CONTAINER,
+    SUCCESS,
+    TEXT_MUTED,
+    TEXT_SECONDARY,
+    WARNING,
+)
 from app.ui.views import audit_controller
 from app.ui.views.common_controller import format_timestamp
 
@@ -42,9 +54,9 @@ _CHANGE_TYPE_CHIP_ORDER = ["todos", *audit.ALL_CHANGE_TYPES]
 _TIME_PRESET_ORDER = ["1h", "24h", "7d", "30d", audit.TIME_PRESET_ALL]
 
 _CHANGE_TYPE_COLORS = {
-    audit.CHANGE_REGISTRO: ft.Colors.GREY_700,
-    audit.CHANGE_EDICION: ft.Colors.AMBER_700,
-    audit.CHANGE_ELIMINACION: ft.Colors.RED_700,
+    audit.CHANGE_REGISTRO: TEXT_SECONDARY,
+    audit.CHANGE_EDICION: WARNING,
+    audit.CHANGE_ELIMINACION: DANGER,
 }
 
 
@@ -191,8 +203,8 @@ def build(
         )
     }
 
-    count_text = ft.Text("", color=ft.Colors.GREY_700, size=13)
-    status_text = ft.Text("", color=ft.Colors.RED_700)
+    count_text = ft.Text("", color=TEXT_SECONDARY, size=13)
+    status_text = ft.Text("", color=DANGER)
     events_list = ft.Column(spacing=6, expand=True, scroll=ft.ScrollMode.AUTO)
     load_more_button = ft.OutlinedButton(strings_es.AUDIT_LOAD_MORE)
     export_button = ft.OutlinedButton(
@@ -201,9 +213,9 @@ def build(
 
     # --- Row rendering -------------------------------------------------------
 
-    def _badge(text: str, color) -> ft.Control:
+    def _badge(text: str, color, fg: str = ON_ACCENT_CONTAINER) -> ft.Control:
         return ft.Container(
-            content=ft.Text(text, color=ft.Colors.WHITE, size=11),
+            content=ft.Text(text, color=fg, size=11),
             bgcolor=color,
             padding=ft.Padding.symmetric(horizontal=6, vertical=2),
             border_radius=6,
@@ -229,13 +241,13 @@ def build(
                 ft.Container(
                     content=ft.Column(
                         [
-                            ft.Text(line, color=ft.Colors.GREY_800, size=12)
+                            ft.Text(line, color=TEXT_SECONDARY, size=12)
                             for line in audit_controller.detail_lines(conn, event)
                         ],
                         spacing=2,
                     ),
                     padding=ft.Padding.symmetric(horizontal=8, vertical=6),
-                    bgcolor=ft.Colors.GREY_100,
+                    bgcolor=DETAIL_BG,
                     border_radius=6,
                 )
             ]
@@ -244,11 +256,12 @@ def build(
             ft.Text(format_timestamp(event.timestamp), width=88, size=12),
             _badge(
                 audit_controller.category_label(event.category),
-                ft.Colors.BLUE_GREY_700,
+                ACCENT_CONTAINER,
             ),
             _badge(
                 audit_controller.change_type_label(event.change_type),
-                _CHANGE_TYPE_COLORS[event.change_type],
+                NEUTRAL_BADGE_BG,
+                fg=_CHANGE_TYPE_COLORS[event.change_type],
             ),
             ft.Text(event.user_name, width=80, size=12),
             ft.Text(summary, expand=True, size=13),
@@ -259,7 +272,7 @@ def build(
         return ft.Container(
             content=ft.Column([header, detail_column], spacing=4),
             padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-            border=ft.Border.all(width=1, color=ft.Colors.GREY_300),
+            border=ft.Border.all(width=1, color=CARD_BORDER),
             border_radius=8,
         )
 
@@ -290,7 +303,7 @@ def build(
         count_text.value = strings_es.AUDIT_RESULTS_COUNT.format(count=total_count)
         if not loaded:
             events_list.controls = [
-                ft.Text(strings_es.AUDIT_EMPTY, color=ft.Colors.GREY_600)
+                ft.Text(strings_es.AUDIT_EMPTY, color=TEXT_MUTED)
             ]
             load_more_button.visible = False
         else:
@@ -330,10 +343,10 @@ def build(
         try:
             excel_export.export_audit_events(conn, _current_filters(), Path(path))
             status_text.value = strings_es.EXPORT_SUCCESS.format(path=path)
-            status_text.color = ft.Colors.GREEN_700
+            status_text.color = SUCCESS
         except Exception as exc:  # noqa: BLE001 - surfaced to the user
             status_text.value = strings_es.EXPORT_ERROR.format(message=exc)
-            status_text.color = ft.Colors.RED_700
+            status_text.color = DANGER
         _update()
 
     time_dropdown.on_change = lambda e: _requery()
@@ -354,7 +367,7 @@ def build(
             ft.Row(
                 [
                     ft.Text(
-                        strings_es.AUDIT_FILTER_CATEGORY, color=ft.Colors.GREY_700
+                        strings_es.AUDIT_FILTER_CATEGORY, color=TEXT_SECONDARY
                     ),
                     *category_chips.values(),
                 ],
@@ -365,7 +378,7 @@ def build(
                 [
                     ft.Text(
                         strings_es.AUDIT_FILTER_CHANGE_TYPE,
-                        color=ft.Colors.GREY_700,
+                        color=TEXT_SECONDARY,
                     ),
                     *change_type_chips.values(),
                 ],
@@ -381,7 +394,7 @@ def build(
         content=ft.Column(
             [
                 ft.Text(strings_es.AUDIT_TITLE, size=20, weight=ft.FontWeight.BOLD),
-                ft.Text(strings_es.AUDIT_SUBTITLE, color=ft.Colors.GREY_700, size=13),
+                ft.Text(strings_es.AUDIT_SUBTITLE, color=TEXT_SECONDARY, size=13),
                 filter_bar,
                 status_text,
                 count_text,
