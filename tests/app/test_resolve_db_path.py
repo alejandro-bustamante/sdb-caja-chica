@@ -35,6 +35,7 @@ def test_frozen_windows_falls_back_without_local_app_data(
     monkeypatch.delenv("SDB_CAJA_CHICA_DATA_DIR", raising=False)
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
     resolved = resolve_db_path()
 
