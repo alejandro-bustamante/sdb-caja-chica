@@ -164,105 +164,74 @@ def compute_expected_cash(conn: sqlite3.Connection) -> int:
     return compute_available_cash(conn)
 
 
-def _current_sale_ids_in_range(
-    conn: sqlite3.Connection, from_ts: int, to_ts: int
-) -> list[int]:
-    """Current, non-deleted sale version ids whose version row lies in the range."""
-    sql = _CURRENT_SALE_IDS_SQL.format(
-        as_of_cond="WHERE timestamp >= ? AND timestamp <= ?"
-    )
-    return [row["id"] for row in conn.execute(sql, (from_ts, to_ts))]
-
-
-def _current_expense_ids_in_range(
-    conn: sqlite3.Connection, from_ts: int, to_ts: int
-) -> list[int]:
-    """Current, non-deleted expense version ids whose version row lies in the range."""
-    rows = conn.execute(
-        """
-        SELECT e.id
-        FROM expenses e
-        JOIN (
-            SELECT logical_id, MAX(version) AS max_version
-            FROM expenses
-            WHERE timestamp >= ? AND timestamp <= ?
-            GROUP BY logical_id
-        ) latest
-          ON latest.logical_id = e.logical_id
-         AND latest.max_version = e.version
-        WHERE e.deleted_at IS NULL
-        """,
-        (from_ts, to_ts),
-    ).fetchall()
-    return [row["id"] for row in rows]
-
-
-def _sum_collected_debt_payments_in_range(
-    conn: sqlite3.Connection, from_ts: int, to_ts: int
-) -> int:
-    """Collected debt payments within the range — every collection is cash
-    (see the TODO(reviewer) note on ``_sum_collected_debt_payments``)."""
-    row = conn.execute(
-        "SELECT COALESCE(SUM(amount), 0) AS total FROM debt_payments"
-        " WHERE timestamp >= ? AND timestamp <= ?",
-        (from_ts, to_ts),
-    ).fetchone()
-    return int(row["total"])
-
-
-def _sum_opening_cash_in_range(
-    conn: sqlite3.Connection, from_ts: int, to_ts: int
-) -> int:
-    """Opening cash recorded within the range — same range discipline as the
-    other Balance-sheet figures so the export stays internally consistent."""
-    row = conn.execute(
-        "SELECT COALESCE(SUM(amount), 0) AS total FROM opening_cash"
-        " WHERE timestamp >= ? AND timestamp <= ?",
-        (from_ts, to_ts),
-    ).fetchone()
-    return int(row["total"])
+def _cumulative_activity_parts(
+    conn: sqlite3.Connection, as_of: int | None
+) -> dict[str, int]:
+    """The five activity components of the available-balance formula, each
+    cumulative up to ``as_of`` (``None`` = everything so far). Used as
+    differences to express a period's movements without double-counting a
+    record edited across the period boundary."""
+    sale_ids = _current_sale_ids(conn, as_of)
+    expense_ids = _current_expense_ids(conn, as_of)
+    return {
+        "cash_sales": _sum_sale_payments(conn, sale_ids, "cash"),
+        "qr_sales": _sum_sale_payments(conn, sale_ids, "qr"),
+        "debts_collected": _sum_collected_debt_payments(conn, as_of),
+        "cash_expenses": _sum_expense_payments(conn, expense_ids, "cash"),
+        "qr_expenses": _sum_expense_payments(conn, expense_ids, "qr"),
+    }
 
 
 def compute_range_totals(
     conn: sqlite3.Connection, from_ts: int, to_ts: int
 ) -> dict[str, int]:
-    """Range-scoped ledger totals for the Excel export's Balance sheet.
+    """Figures for the Excel export's Balance sheet, structured as a
+    reconciling statement that closes on exactly the available balance the UI
+    banner computes for ``to_ts``:
 
-    Each figure filters to current, non-deleted versions whose version-row
-    timestamp falls within ``[from_ts, to_ts]`` — the same current-version SQL
-    pattern (and the same per-method payment sums) the ``compute_available_*``
-    functions use, so the export can never disagree with the balance the app
-    shows for that same range. Returns:
+      * ``opening_cash`` — the ledger-wide one-time initial drawer entry,
+        shown for context whichever range is exported (it is the money the
+        accounting started with);
+      * ``period_start_balance`` — total available as of the instant before
+        the range began;
+      * period movements (``cash_sales``, ``qr_sales``, ``debts_collected``,
+        ``cash_expenses``, ``qr_expenses``) — computed as differences between
+        cumulative as-of totals at ``to_ts`` and at ``from_ts - 1``, so a
+        record edited across the boundary lands entirely in one period (the
+        one where the correction happened);
+      * ``net`` — the period's overall movement, including any part of the
+        opening entry that falls inside the range;
+      * ``cash_available`` / ``qr_available`` / ``total_available`` — derived
+        exactly like :func:`compute_available_cash` / ``_qr`` / ``_total``,
+        cut off at ``to_ts``, i.e. the same numbers the app displays.
 
-      ``cash_sales``, ``qr_sales``, ``debts_collected``, ``cash_expenses``,
-      ``qr_expenses``, ``opening_cash`` (the one-time initial drawer entry
-      when it was recorded inside the range), ``net`` (= opening cash +
-      cash+qr+collected - expenses).
+    Identity (exact integer arithmetic, holds for every ledger and range):
+    ``period_start_balance + net == total_available``.
     """
-    sale_ids = _current_sale_ids_in_range(conn, from_ts, to_ts)
-    cash_sales = _sum_sale_payments(conn, sale_ids, "cash")
-    qr_sales = _sum_sale_payments(conn, sale_ids, "qr")
-    expense_ids = _current_expense_ids_in_range(conn, from_ts, to_ts)
-    cash_expenses = _sum_expense_payments(conn, expense_ids, "cash")
-    qr_expenses = _sum_expense_payments(conn, expense_ids, "qr")
-    debts_collected = _sum_collected_debt_payments_in_range(conn, from_ts, to_ts)
-    opening_cash = _sum_opening_cash_in_range(conn, from_ts, to_ts)
-    net = (
-        opening_cash
-        + cash_sales
-        + qr_sales
-        + debts_collected
-        - cash_expenses
-        - qr_expenses
-    )
+    start_parts = _cumulative_activity_parts(conn, from_ts - 1)
+    end_parts = _cumulative_activity_parts(conn, to_ts)
+    movements = {key: end_parts[key] - start_parts[key] for key in start_parts}
+    opening_at_start = _sum_opening_cash(conn, from_ts - 1)
+    opening_at_end = _sum_opening_cash(conn, to_ts)
+    period_start_balance = compute_total_available(conn, as_of=from_ts - 1)
+    cash_available = compute_available_cash(conn, as_of=to_ts)
+    qr_available = compute_available_qr(conn, as_of=to_ts)
     return {
-        "cash_sales": cash_sales,
-        "qr_sales": qr_sales,
-        "debts_collected": debts_collected,
-        "cash_expenses": cash_expenses,
-        "qr_expenses": qr_expenses,
-        "opening_cash": opening_cash,
-        "net": net,
+        "opening_cash": _sum_opening_cash(conn, None),
+        "period_start_balance": period_start_balance,
+        **movements,
+        "net": (
+            opening_at_end
+            - opening_at_start
+            + movements["cash_sales"]
+            + movements["qr_sales"]
+            + movements["debts_collected"]
+            - movements["cash_expenses"]
+            - movements["qr_expenses"]
+        ),
+        "cash_available": cash_available,
+        "qr_available": qr_available,
+        "total_available": cash_available + qr_available,
     }
 
 

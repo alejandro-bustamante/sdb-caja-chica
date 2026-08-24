@@ -125,3 +125,45 @@ def test_as_of_uses_version_current_at_cutoff_for_expense(conn, user_id):
 
     assert compute_available_cash(conn) == -700
     assert compute_available_cash(conn, as_of=150) == -500
+
+
+def test_range_totals_reconcile_when_sale_is_edited_across_boundary(conn, user_id):
+    """A sale created before the exported range but edited inside it lands the
+    whole correction in the period's net, so
+    saldo al inicio + neto == disponible al cierre still holds exactly."""
+    from app.domain.balance import compute_range_totals
+
+    pid = create_product(conn, "Azúcar", 1000, user_id)
+    batches.create_batch(conn, [(pid, 10)], None, None, user_id)
+    v1 = SaleItemInput(product_id=pid, quantity=1, unit_price_applied=1000)
+    v2 = SaleItemInput(product_id=pid, quantity=3, unit_price_applied=1000)
+    sales.create_sale(
+        conn, [v1], [SalePaymentInput("cash", 1000)], False, None, None, user_id
+    )
+    sales.edit_sale(
+        conn, 1, [v2], [SalePaymentInput("cash", 3000)], False, None, None, user_id
+    )
+    conn.execute(
+        "UPDATE sales SET timestamp = 100 WHERE logical_id = 1 AND version = 1"
+    )
+    conn.execute(
+        "UPDATE sales SET timestamp = 200 WHERE logical_id = 1 AND version = 2"
+    )
+    conn.commit()
+
+    totals = compute_range_totals(conn, from_ts=150, to_ts=250)
+    assert totals["period_start_balance"] == 1000  # v1 was live before the range
+    assert totals["net"] == 2000  # the full v1 -> v2 correction
+    assert totals["total_available"] == 3000
+    assert totals["period_start_balance"] + totals["net"] == totals["total_available"]
+
+
+def test_range_totals_reconcile_with_opening_cash_inside_range(conn, user_id):
+    from app.db.repositories.opening_cash import record_opening_cash
+    from app.domain.balance import compute_range_totals
+
+    record_opening_cash(conn, 5_000, user_id)
+    totals = compute_range_totals(conn, from_ts=0, to_ts=2**31)
+    assert totals["opening_cash"] == 5_000
+    assert totals["net"] == 5_000
+    assert totals["period_start_balance"] + totals["net"] == totals["total_available"]

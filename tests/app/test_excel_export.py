@@ -111,16 +111,19 @@ def test_export_balance_sheet_net(conn, user_id, tmp_path):
 
     values = {row[0]: row[1] for row in sheet.iter_rows(min_row=2, values_only=True) if row[0]}
     assert values[strings_es.EXPORT_BALANCE_OPENING_CASH] == 0  # none recorded
+    assert _cents(values[strings_es.EXPORT_BALANCE_PERIOD_START]) == 0
     assert _cents(values[strings_es.EXPORT_BALANCE_CASH_SALES]) == 2000
     assert _cents(values[strings_es.EXPORT_BALANCE_QR_SALES]) == 0
     assert _cents(values[strings_es.EXPORT_BALANCE_DEBTS_COLLECTED]) == 400
     assert _cents(values[strings_es.EXPORT_BALANCE_CASH_EXPENSES]) == 8000
     assert _cents(values[strings_es.EXPORT_BALANCE_NET]) == -5600
+    assert _cents(values[strings_es.EXPORT_BALANCE_TOTAL_AVAILABLE]) == -5600
 
 
 def test_export_balance_sheet_includes_opening_cash(conn, user_id, tmp_path):
-    """The one-time initial drawer entry appears as its own row and feeds the
-    net when it was recorded inside the exported range."""
+    """The one-time initial drawer entry appears on its own context row and,
+    when recorded inside the range, feeds both the net and the closing
+    balance."""
     from app.db.repositories import opening_cash as opening_cash_repo
 
     opening_cash_repo.record_opening_cash(conn, 50_000, user_id)
@@ -130,15 +133,18 @@ def test_export_balance_sheet_includes_opening_cash(conn, user_id, tmp_path):
 
     values = {row[0]: row[1] for row in sheet.iter_rows(min_row=2, values_only=True) if row[0]}
     assert _cents(values[strings_es.EXPORT_BALANCE_OPENING_CASH]) == 50_000
-    # -5600 (activity net) + 50_000 (opening cash).
+    assert _cents(values[strings_es.EXPORT_BALANCE_PERIOD_START]) == 0
+    # -5600 (activity net) + 50_000 (opening entry inside the range).
     assert _cents(values[strings_es.EXPORT_BALANCE_NET]) == 44_400
+    assert _cents(values[strings_es.EXPORT_BALANCE_CASH_AVAILABLE]) == 44_400
+    assert _cents(values[strings_es.EXPORT_BALANCE_TOTAL_AVAILABLE]) == 44_400
 
 
-def test_export_balance_sheet_excludes_opening_cash_outside_range(
+def test_export_balance_shows_opening_cash_even_for_later_ranges(
     conn, user_id, monkeypatch, tmp_path
 ):
-    """An opening entry recorded before the exported range stays out of that
-    report: every Balance-sheet figure is range-filtered the same way."""
+    """The 'Saldo inicial de caja' context row always reports the ledger's
+    starting money, while a past empty range reconciles at zero."""
     from app.db.repositories import opening_cash as opening_cash_repo
 
     opening_cash_repo.record_opening_cash(conn, 50_000, user_id)
@@ -149,8 +155,33 @@ def test_export_balance_sheet_excludes_opening_cash_outside_range(
     sheet = _load(out)[strings_es.EXPORT_SHEET_BALANCE]
 
     values = {row[0]: row[1] for row in sheet.iter_rows(min_row=2, values_only=True) if row[0]}
-    assert _cents(values[strings_es.EXPORT_BALANCE_OPENING_CASH]) == 0
+    assert _cents(values[strings_es.EXPORT_BALANCE_OPENING_CASH]) == 50_000
     assert _cents(values[strings_es.EXPORT_BALANCE_NET]) == 0
+    assert _cents(values[strings_es.EXPORT_BALANCE_TOTAL_AVAILABLE]) == 0
+
+
+def test_export_balance_reconciles_and_matches_ui(conn, user_id, tmp_path):
+    """saldo al inicio + neto del período == disponible total al cierre, and
+    the closing figure equals exactly what the UI banner computes (the full
+    available balance up to the range's end date)."""
+    from datetime import timedelta
+
+    from app.db.repositories import opening_cash as opening_cash_repo
+    from app.domain.balance import compute_total_available
+
+    opening_cash_repo.record_opening_cash(conn, 30_000, user_id)
+    _seed(conn, user_id)
+    date_from = date.today()
+    date_to = date.today() + timedelta(days=3)
+    out = excel_export.export_range(conn, date_from, date_to, tmp_path / "out.xlsx")
+    sheet = _load(out)[strings_es.EXPORT_SHEET_BALANCE]
+
+    values = {row[0]: row[1] for row in sheet.iter_rows(min_row=2, values_only=True) if row[0]}
+    start = _cents(values[strings_es.EXPORT_BALANCE_PERIOD_START])
+    net = _cents(values[strings_es.EXPORT_BALANCE_NET])
+    closing = _cents(values[strings_es.EXPORT_BALANCE_TOTAL_AVAILABLE])
+    assert start + net == closing
+    assert closing == compute_total_available(conn)
 
 
 def _audit_sheet_rows(out) -> list[tuple]:

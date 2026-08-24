@@ -127,10 +127,12 @@ def test_full_archive_cycle_leaves_live_ledger_untouched(db_path, tmp_path):
         for row in balance_sheet.iter_rows(min_row=2, values_only=True)
         if row[0]
     }
-    exported_net = int(float(values[strings_es.EXPORT_BALANCE_NET]) * 100)
-    assert exported_net == compute_total_available(opened.conn)
+    exported_closing = int(
+        float(values[strings_es.EXPORT_BALANCE_TOTAL_AVAILABLE]) * 100
+    )
+    assert exported_closing == compute_total_available(opened.conn)
     # The archived ledger's balance differs from the live one (its own data).
-    assert exported_net == 2000
+    assert exported_closing == 2000
 
     # --- Live ledger unaffected while the archive is open --------------------
     assert db_path.read_bytes() == live_bytes_before

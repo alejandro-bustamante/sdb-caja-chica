@@ -402,31 +402,56 @@ def export_audit_events(
 def _fill_balance_sheet(
     workbook: Workbook, conn: sqlite3.Connection, from_ts: int, to_ts: int
 ) -> None:
+    """Balance summary as a reconciling statement (top to bottom):
+
+      1. ``Saldo inicial de caja`` — the one-time entry recorded at
+         onboarding, for context whichever range is exported;
+      2. ``Saldo al inicio del período`` — available balance just before the
+         range starts;
+      3. the period's movements and their ``Neto del período``;
+      4. the closing balances — identical to what the app's banner computes
+         as of the range's last day.
+
+    The identity ``saldo al inicio + neto del período = disponible total al
+    cierre`` holds exactly (see ``compute_range_totals``).
+    """
     sheet = workbook.create_sheet(strings_es.EXPORT_SHEET_BALANCE)
     _write_headers(sheet, [strings_es.EXPORT_COL_TOTAL])
     totals = compute_range_totals(conn, from_ts, to_ts)
     labels = [
         strings_es.EXPORT_BALANCE_OPENING_CASH,
+        strings_es.EXPORT_BALANCE_PERIOD_START,
         strings_es.EXPORT_BALANCE_CASH_SALES,
         strings_es.EXPORT_BALANCE_QR_SALES,
         strings_es.EXPORT_BALANCE_DEBTS_COLLECTED,
         strings_es.EXPORT_BALANCE_CASH_EXPENSES,
         strings_es.EXPORT_BALANCE_QR_EXPENSES,
         strings_es.EXPORT_BALANCE_NET,
+        strings_es.EXPORT_BALANCE_CASH_AVAILABLE,
+        strings_es.EXPORT_BALANCE_QR_AVAILABLE,
+        strings_es.EXPORT_BALANCE_TOTAL_AVAILABLE,
     ]
     values = [
         totals["opening_cash"],
+        totals["period_start_balance"],
         totals["cash_sales"],
         totals["qr_sales"],
         totals["debts_collected"],
         totals["cash_expenses"],
         totals["qr_expenses"],
         totals["net"],
+        totals["cash_available"],
+        totals["qr_available"],
+        totals["total_available"],
     ]
+    emphasized = {
+        strings_es.EXPORT_BALANCE_NET,
+        strings_es.EXPORT_BALANCE_TOTAL_AVAILABLE,
+    }
     for row_index, (label, value) in enumerate(zip(labels, values, strict=True), start=2):
         sheet.cell(row=row_index, column=1, value=label)
         cell = sheet.cell(row=row_index, column=2, value=_cents_to_currency(value))
         cell.number_format = _MONEY_FORMAT
-        if label == strings_es.EXPORT_BALANCE_NET:
+        if label in emphasized:
             cell.font = _HEADER_FONT
-    _autosize(sheet, [30, 16])
+    _autosize(sheet, [34, 16])

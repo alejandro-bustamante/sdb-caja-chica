@@ -286,12 +286,16 @@ EXPORT_NO = "No"
 EXPORT_STATUS_OPEN = "Abierta"
 EXPORT_STATUS_SETTLED = "Saldada"
 EXPORT_BALANCE_OPENING_CASH = "Saldo inicial de caja"
+EXPORT_BALANCE_PERIOD_START = "Saldo al inicio del período"
 EXPORT_BALANCE_CASH_SALES = "Ventas en efectivo"
 EXPORT_BALANCE_QR_SALES = "Ventas por QR"
 EXPORT_BALANCE_DEBTS_COLLECTED = "Cobros de fiado"
 EXPORT_BALANCE_CASH_EXPENSES = "Gastos en efectivo"
 EXPORT_BALANCE_QR_EXPENSES = "Gastos por QR"
-EXPORT_BALANCE_NET = "Saldo neto disponible"
+EXPORT_BALANCE_NET = "Neto del período"
+EXPORT_BALANCE_CASH_AVAILABLE = "Efectivo disponible al cierre"
+EXPORT_BALANCE_QR_AVAILABLE = "QR disponible al cierre"
+EXPORT_BALANCE_TOTAL_AVAILABLE = "Disponible total al cierre"
 
 # --- Audit trail screen (plan-05) -------------------------------------------
 
