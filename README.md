@@ -16,10 +16,12 @@ uv sync
 uv run python -m app.main
 ```
 
-The app resolves its SQLite ledger under `Documents/<AppName>/<ledger-file>.db`
-per `DESIGN.md` §5.3 when `SDB_CAJA_CHICA_DATA_DIR` is set. During local
-development, when that var is unset, it writes to `./dev-data/` (kept out of
-git), so local runs never touch your real Documents folder.
+When packaged as an executable, the app stores its SQLite ledger in the
+per-user local app-data folder (`%LOCALAPPDATA%\<AppName>\` on Windows, hidden
+from casual browsing), with the rolling daily backup next to it under
+`backups\`. Set `SDB_CAJA_CHICA_DATA_DIR` to override this for testing / custom
+deployments. When running from source with that var unset, it writes to
+`./dev-data/` (kept out of git), so local runs never touch real data.
 
 ## Tests
 
