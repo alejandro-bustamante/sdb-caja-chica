@@ -4,7 +4,7 @@ Money is stored as integer cents and every computation here uses integer
 arithmetic (exact — no floats). The formulas follow DESIGN.md §3.8, with
 expenses split by payment method:
 
-    available_cash = cash_sales + collected_debt_payments - cash_expenses
+    available_cash = opening_cash + cash_sales + collected_debt_payments - cash_expenses
     available_qr   = qr_sales - qr_expenses
     total_available = available_cash + available_qr
 
@@ -114,17 +114,32 @@ def _sum_collected_debt_payments(
     return int(conn.execute(sql, params).fetchone()["total"])
 
 
+def _sum_opening_cash(conn: sqlite3.Connection, as_of: int | None) -> int:
+    """One-time opening cash recorded at onboarding (0 when not yet recorded).
+
+    Part of the derived cash sum like any other ledger entry — never a cached
+    balance (AGENTS.md §1). ``as_of`` excludes an opening row recorded after
+    the cutoff, matching the other range/as-of sums.
+    """
+    sql = "SELECT COALESCE(SUM(amount), 0) AS total FROM opening_cash"
+    params: tuple = ()
+    if as_of is not None:
+        sql += " WHERE timestamp <= ?"
+        params = (as_of,)
+    return int(conn.execute(sql, params).fetchone()["total"])
+
+
 def compute_available_cash(conn: sqlite3.Connection, as_of: int | None = None) -> int:
     """Cash available in the drawer, in integer cents.
 
-    cash_sales + collected debt payments - cash expenses.
+    opening cash + cash_sales + collected debt payments - cash expenses.
     """
     sale_ids = _current_sale_ids(conn, as_of)
     cash_sales = _sum_sale_payments(conn, sale_ids, "cash")
     collected = _sum_collected_debt_payments(conn, as_of)
     expense_ids = _current_expense_ids(conn, as_of)
     expenses = _sum_expense_payments(conn, expense_ids, "cash")
-    return cash_sales + collected - expenses
+    return _sum_opening_cash(conn, as_of) + cash_sales + collected - expenses
 
 
 def compute_available_qr(conn: sqlite3.Connection, as_of: int | None = None) -> int:
@@ -195,6 +210,19 @@ def _sum_collected_debt_payments_in_range(
     return int(row["total"])
 
 
+def _sum_opening_cash_in_range(
+    conn: sqlite3.Connection, from_ts: int, to_ts: int
+) -> int:
+    """Opening cash recorded within the range — same range discipline as the
+    other Balance-sheet figures so the export stays internally consistent."""
+    row = conn.execute(
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM opening_cash"
+        " WHERE timestamp >= ? AND timestamp <= ?",
+        (from_ts, to_ts),
+    ).fetchone()
+    return int(row["total"])
+
+
 def compute_range_totals(
     conn: sqlite3.Connection, from_ts: int, to_ts: int
 ) -> dict[str, int]:
@@ -207,7 +235,9 @@ def compute_range_totals(
     shows for that same range. Returns:
 
       ``cash_sales``, ``qr_sales``, ``debts_collected``, ``cash_expenses``,
-      ``qr_expenses``, ``net`` (= cash+qr+collected - expenses).
+      ``qr_expenses``, ``opening_cash`` (the one-time initial drawer entry
+      when it was recorded inside the range), ``net`` (= opening cash +
+      cash+qr+collected - expenses).
     """
     sale_ids = _current_sale_ids_in_range(conn, from_ts, to_ts)
     cash_sales = _sum_sale_payments(conn, sale_ids, "cash")
@@ -216,8 +246,14 @@ def compute_range_totals(
     cash_expenses = _sum_expense_payments(conn, expense_ids, "cash")
     qr_expenses = _sum_expense_payments(conn, expense_ids, "qr")
     debts_collected = _sum_collected_debt_payments_in_range(conn, from_ts, to_ts)
+    opening_cash = _sum_opening_cash_in_range(conn, from_ts, to_ts)
     net = (
-        cash_sales + qr_sales + debts_collected - cash_expenses - qr_expenses
+        opening_cash
+        + cash_sales
+        + qr_sales
+        + debts_collected
+        - cash_expenses
+        - qr_expenses
     )
     return {
         "cash_sales": cash_sales,
@@ -225,6 +261,7 @@ def compute_range_totals(
         "debts_collected": debts_collected,
         "cash_expenses": cash_expenses,
         "qr_expenses": qr_expenses,
+        "opening_cash": opening_cash,
         "net": net,
     }
 

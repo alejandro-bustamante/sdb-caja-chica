@@ -68,7 +68,7 @@ def _db_file_path(conn) -> Path | None:
 
 
 def build_shell(
-    page: ft.Page, conn, session: Session
+    page: ft.Page, conn, session: Session, on_logout: Callable[[], None] | None = None
 ) -> ft.Control:
     holder = _ConnectionHolder(conn)
     archive = ArchiveSessionManager(conn, session)
@@ -126,7 +126,7 @@ def build_shell(
 
     # --- Header: user bar (live) / SOLO LECTURA banner (archive) ------------
 
-    user_bar = build_user_bar(session.user_name)
+    user_bar = build_user_bar(session.user_name, on_logout=on_logout)
     archive_banner = ArchiveBanner()
     header_row = ft.Row([user_bar], spacing=0)
 

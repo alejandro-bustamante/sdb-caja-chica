@@ -119,7 +119,7 @@ def test_migration_0002_links_batch_to_expense_logical_id(tmp_path):
     conn.close()
 
     applied = migrate(db_path)
-    assert applied == [2, 3]
+    assert applied == [2, 3, 4]
 
     with open_connection(db_path) as conn:
         (row,) = conn.execute(

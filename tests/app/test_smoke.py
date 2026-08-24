@@ -18,6 +18,115 @@ def test_user_bar_and_balance_banner_build(monkeypatch):
     assert isinstance(banner, ft.Control)
 
 
+def _walk_controls(control):
+    """Yield a built control tree depth-first (test helper)."""
+    yield control
+    for attr in ("content", "icon"):
+        child = getattr(control, attr, None)
+        if isinstance(child, ft.Control):
+            yield from _walk_controls(child)
+    controls = getattr(getattr(control, "content", None), "controls", None)
+    if controls:
+        for child in controls:
+            yield from _walk_controls(child)
+
+
+def _button_with_label(root, label: str) -> ft.TextButton:
+    return next(
+        c
+        for c in _walk_controls(root)
+        if isinstance(c, ft.TextButton) and c.content == label
+    )
+
+
+def test_user_bar_logout_button_invokes_callback():
+    from app.ui import strings_es
+
+    calls = []
+    bar = build_user_bar("Ana", on_logout=lambda: calls.append(1))
+    logout_button = _button_with_label(bar, strings_es.LOGOUT_BUTTON)
+    logout_button.on_click(None)
+    assert calls == [1]
+
+
+def test_user_bar_without_logout_has_no_button():
+    bar = build_user_bar("Ana")
+    assert not any(isinstance(c, ft.TextButton) for c in bar.content.controls)
+
+
+def test_onboarding_records_amount_and_continues(conn, user_id):
+    from app.db.repositories import opening_cash as opening_cash_repo
+    from app.ui.session import Session
+    from app.ui.views.onboarding import build as build_onboarding
+
+    class StubPage:
+        def update(self):
+            pass
+
+    session = Session(user_id=user_id, user_name="Alice")
+    done = []
+    view = build_onboarding(
+        conn, session, on_done=lambda: done.append(1), page=StubPage()
+    )
+    card = view.content.controls[4]  # the raised card holding field + button
+    amount_field = card.content.controls[0]
+    confirm_button = card.content.controls[1]
+
+    amount_field.value = "123.45"
+    confirm_button.on_click(None)
+
+    row = opening_cash_repo.get_opening_cash(conn)
+    assert row is not None and int(row["amount"]) == 12_345
+    assert done == [1]
+
+
+def test_onboarding_invalid_amount_shows_error_and_writes_nothing(conn, user_id):
+    from app.db.repositories import opening_cash as opening_cash_repo
+    from app.ui import strings_es
+    from app.ui.session import Session
+    from app.ui.views.onboarding import build as build_onboarding
+
+    class StubPage:
+        def update(self):
+            pass
+
+    session = Session(user_id=user_id, user_name="Alice")
+    view = build_onboarding(conn, session, on_done=lambda: None, page=StubPage())
+    status_text = view.content.controls[-1]
+    card = view.content.controls[4]
+    amount_field = card.content.controls[0]
+    confirm_button = card.content.controls[1]
+
+    amount_field.value = "abc"
+    confirm_button.on_click(None)
+
+    assert opening_cash_repo.get_opening_cash(conn) is None
+    assert status_text.value == strings_es.ONBOARDING_INVALID_AMOUNT
+
+
+def test_onboarding_skip_records_zero(conn, user_id):
+    from app.db.repositories import opening_cash as opening_cash_repo
+    from app.ui import strings_es
+    from app.ui.session import Session
+    from app.ui.views.onboarding import build as build_onboarding
+
+    class StubPage:
+        def update(self):
+            pass
+
+    session = Session(user_id=user_id, user_name="Alice")
+    done = []
+    view = build_onboarding(
+        conn, session, on_done=lambda: done.append(1), page=StubPage()
+    )
+    skip_button = _button_with_label(view, strings_es.ONBOARDING_SKIP_BUTTON)
+    skip_button.on_click(None)
+
+    row = opening_cash_repo.get_opening_cash(conn)
+    assert row is not None and int(row["amount"]) == 0
+    assert done == [1]
+
+
 def test_reactive_balance_banner_refreshes_from_conn(conn, user_id):
     banner = BalanceBanner()
     assert isinstance(banner.control, ft.Control)

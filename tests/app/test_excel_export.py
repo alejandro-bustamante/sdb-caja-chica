@@ -110,11 +110,47 @@ def test_export_balance_sheet_net(conn, user_id, tmp_path):
     sheet = _load(out)[strings_es.EXPORT_SHEET_BALANCE]
 
     values = {row[0]: row[1] for row in sheet.iter_rows(min_row=2, values_only=True) if row[0]}
+    assert values[strings_es.EXPORT_BALANCE_OPENING_CASH] == 0  # none recorded
     assert _cents(values[strings_es.EXPORT_BALANCE_CASH_SALES]) == 2000
     assert _cents(values[strings_es.EXPORT_BALANCE_QR_SALES]) == 0
     assert _cents(values[strings_es.EXPORT_BALANCE_DEBTS_COLLECTED]) == 400
     assert _cents(values[strings_es.EXPORT_BALANCE_CASH_EXPENSES]) == 8000
     assert _cents(values[strings_es.EXPORT_BALANCE_NET]) == -5600
+
+
+def test_export_balance_sheet_includes_opening_cash(conn, user_id, tmp_path):
+    """The one-time initial drawer entry appears as its own row and feeds the
+    net when it was recorded inside the exported range."""
+    from app.db.repositories import opening_cash as opening_cash_repo
+
+    opening_cash_repo.record_opening_cash(conn, 50_000, user_id)
+    _seed(conn, user_id)
+    out = excel_export.export_range(conn, date.today(), date.today(), tmp_path / "out.xlsx")
+    sheet = _load(out)[strings_es.EXPORT_SHEET_BALANCE]
+
+    values = {row[0]: row[1] for row in sheet.iter_rows(min_row=2, values_only=True) if row[0]}
+    assert _cents(values[strings_es.EXPORT_BALANCE_OPENING_CASH]) == 50_000
+    # -5600 (activity net) + 50_000 (opening cash).
+    assert _cents(values[strings_es.EXPORT_BALANCE_NET]) == 44_400
+
+
+def test_export_balance_sheet_excludes_opening_cash_outside_range(
+    conn, user_id, monkeypatch, tmp_path
+):
+    """An opening entry recorded before the exported range stays out of that
+    report: every Balance-sheet figure is range-filtered the same way."""
+    from app.db.repositories import opening_cash as opening_cash_repo
+
+    opening_cash_repo.record_opening_cash(conn, 50_000, user_id)
+    _seed(conn, user_id)
+    out = excel_export.export_range(
+        conn, date(2020, 1, 1), date(2020, 1, 2), tmp_path / "out.xlsx"
+    )
+    sheet = _load(out)[strings_es.EXPORT_SHEET_BALANCE]
+
+    values = {row[0]: row[1] for row in sheet.iter_rows(min_row=2, values_only=True) if row[0]}
+    assert _cents(values[strings_es.EXPORT_BALANCE_OPENING_CASH]) == 0
+    assert _cents(values[strings_es.EXPORT_BALANCE_NET]) == 0
 
 
 def _audit_sheet_rows(out) -> list[tuple]:

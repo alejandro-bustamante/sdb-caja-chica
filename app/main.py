@@ -13,11 +13,13 @@ from pathlib import Path
 import flet as ft
 
 from app.db.connection import migrate, open_connection
+from app.db.repositories import opening_cash as opening_cash_repo
 from app.db.repositories import users as users_repo
 from app.ui import strings_es
 from app.ui.session import Session
 from app.ui.shell import build_shell
 from app.ui.theme import apply_theme
+from app.ui.views.onboarding import build as build_onboarding
 from app.ui.views.user_picker import build_user_picker
 
 APP_NAME = "SDB Caja Chica"
@@ -53,7 +55,18 @@ def main(page: ft.Page) -> None:
         assert user is not None
         session = Session(user_id=user.id, user_name=user.name)
         page.clean()
-        page.add(build_shell(page, conn, session))
+        if opening_cash_repo.needs_onboarding(conn):
+            page.add(
+                build_onboarding(
+                    conn, session, on_done=lambda: enter_shell(session), page=page
+                )
+            )
+            return
+        enter_shell(session)
+
+    def enter_shell(session: Session) -> None:
+        page.clean()
+        page.add(build_shell(page, conn, session, on_logout=show_picker))
 
     def show_picker() -> None:
         page.clean()

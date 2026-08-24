@@ -406,6 +406,7 @@ def _fill_balance_sheet(
     _write_headers(sheet, [strings_es.EXPORT_COL_TOTAL])
     totals = compute_range_totals(conn, from_ts, to_ts)
     labels = [
+        strings_es.EXPORT_BALANCE_OPENING_CASH,
         strings_es.EXPORT_BALANCE_CASH_SALES,
         strings_es.EXPORT_BALANCE_QR_SALES,
         strings_es.EXPORT_BALANCE_DEBTS_COLLECTED,
@@ -414,6 +415,7 @@ def _fill_balance_sheet(
         strings_es.EXPORT_BALANCE_NET,
     ]
     values = [
+        totals["opening_cash"],
         totals["cash_sales"],
         totals["qr_sales"],
         totals["debts_collected"],

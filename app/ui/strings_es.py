@@ -21,11 +21,26 @@ USER_PICKER_CREATE_BUTTON = "Crear"
 USER_PICKER_SELECT_BUTTON = "Seleccionar"
 USER_REQUIRED_ERROR = "Escribe un nombre antes de crear el usuario."
 
+# --- First-run onboarding: initial cash in the drawer -------------------------
+
+ONBOARDING_TITLE = "Dinero inicial en caja"
+ONBOARDING_SUBTITLE = (
+    "Este libro está nuevo. Anotá cuánto dinero hay ahora mismo en la caja "
+    "para que el saldo sea correcto desde el primer momento."
+)
+ONBOARDING_AMOUNT_LABEL = "Dinero en caja ahora mismo"
+ONBOARDING_CONFIRM_BUTTON = "Guardar y empezar"
+ONBOARDING_SKIP_BUTTON = "Empezar con $ 0 en caja"
+ONBOARDING_INVALID_AMOUNT = "Escribe un monto válido (mayor o igual a cero)."
+ONBOARDING_SUCCESS = "Saldo inicial guardado."
+
 MAIN_WELCOME = "Bienvenido"
 BALANCE_LABEL = "Disponible total"
 BALANCE_CASH_LABEL = "Efectivo"
 BALANCE_QR_LABEL = "QR"
 CURRENT_USER_LABEL = "Usuario actual"
+LOGOUT_BUTTON = "Cerrar sesión"
+LOGOUT_TOOLTIP = "Volver a la pantalla de selección de usuario"
 
 # --- Shared / navigation shell ---------------------------------------------
 
@@ -270,6 +285,7 @@ EXPORT_YES = "Sí"
 EXPORT_NO = "No"
 EXPORT_STATUS_OPEN = "Abierta"
 EXPORT_STATUS_SETTLED = "Saldada"
+EXPORT_BALANCE_OPENING_CASH = "Saldo inicial de caja"
 EXPORT_BALANCE_CASH_SALES = "Ventas en efectivo"
 EXPORT_BALANCE_QR_SALES = "Ventas por QR"
 EXPORT_BALANCE_DEBTS_COLLECTED = "Cobros de fiado"
