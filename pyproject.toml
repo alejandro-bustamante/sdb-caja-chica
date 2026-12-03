@@ -4,8 +4,15 @@ version = "0.1.0"
 description = "Small shop sales ledger: stock, expenses, debts and cash balance, append-only SQLite."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
+# Pinned, not a range: `flet build` bundles the app's dependencies (this
+# list) into the packaged app, so a floating range silently ships a newer Flet
+# than the CLI and the template used. That is how the Windows build ended up
+# bundling Flet 1.x while the code targets 0.86: `flet.app()` was removed in
+# 1.0, so the .exe crashed on startup with
+# `AttributeError: module 'flet' has no attribute 'app'`. Pinning also pins
+# `flet-cli` (the `flet` console script installs the matching CLI version).
 dependencies = [
-    "flet>=0.24",
+    "flet==0.86.5",
     "openpyxl>=3.1",
 ]
 
@@ -13,6 +20,11 @@ dependencies = [
 dev = [
     "pytest>=8",
     "ruff>=0.5",
+    # Declared here instead of left to Flet's on-demand install: without it
+    # `uv sync` prunes the CLI from the venv and every `flet build` has to
+    # `pip install` it into the environment first. Pinned to the same version
+    # as `flet` so the builder, the template and the bundled runtime match.
+    "flet-cli==0.86.5",
 ]
 
 # Flet's build template for this CLI version pins `jni` to 1.0.0, but the
