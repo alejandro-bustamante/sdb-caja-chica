@@ -67,18 +67,26 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) produces a Windows
 gated:
 
 - **Tests and lint** run on every push and pull request.
-- **`flet build windows`** runs only on pushes to `main` or on version tags
-  (`v*`), because it downloads the Flutter SDK and performs a full native
-  build — too slow for every commit.
+- **`flet build windows`** runs only on pushes to `main`, on version tags
+  (`v*`), or when started by hand from the **Actions** tab
+  (`workflow_dispatch`), because it downloads the Flutter SDK and performs a
+  full native build — too slow for every commit.
 
 ### Getting the built .exe
 
-1. Open the repository's **Actions** tab and pick the most recent `CI` run
-   on `main` (or on a `v*` tag).
-2. Under **Artifacts**, download `sdb-caja-chica-windows` — a zip of the
-   `build/windows` output.
-3. Extract it anywhere and run `sdb_caja_chica.exe` (the file name comes
-   from `[project].name` in `pyproject.toml`).
+Download it straight from the repository — no GitHub login, no expired run:
+
+- **Latest build from `main`:** **Releases → "Windows build (latest)"**
+  (`/releases/tag/windows-latest`), asset `sdb-caja-chica-windows.zip`. Every
+  successful build refreshes that asset in place.
+- **Tagged build:** a `v*` build attaches the same zip to its own tag's
+  release.
+- **Specific commit:** the zip is also uploaded as the
+  `sdb-caja-chica-windows` workflow artifact of that `CI` run (kept 90 days).
+
+Extract the zip anywhere and run `sdb_caja_chica.exe` (the file name comes
+from `[project].name` in `pyproject.toml`); the archive holds the `.exe`
+together with the DLLs and `data/` folder it needs.
 
 The ledger file lives under the user's Documents folder on first launch
 (`SDB_CAJA_CHICA_DATA_DIR` in `app/main.py`); the app writes nothing next to

@@ -15,6 +15,15 @@ dev = [
     "ruff>=0.5",
 ]
 
+# Flet's build template for this CLI version pins `jni` to 1.0.0, but the
+# `jni_flutter` version pub resolves (pulled in transitively by
+# shared_preferences) requires a newer `jni`; the mismatch breaks the Dart
+# compile step of `flet build windows` (missing `JReference.nonNullPointer`).
+# Overriding `jni` to a version that provides that API fixes the build.
+# See https://github.com/flet-dev/flet/issues/6874.
+[tool.flet.flutter.pubspec.dependency_overrides]
+jni = "^1.1.0"
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
@@ -29,3 +38,4 @@ known-first-party = ["app"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
