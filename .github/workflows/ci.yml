@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 env:
   PYTHONUTF8: 1
@@ -29,10 +30,19 @@ jobs:
 
   # Windows packaging (plan-05 Task 6). Deliberately gated: tests/lint above
   # run on every push and PR, but `flet build windows` only runs on pushes to
-  # the main branch or on version tags (v*). It is a slow step (Flutter SDK
-  # download + native build) and not needed for normal iteration — this keeps
-  # it out of the fast feedback loop while still producing a downloadable
-  # .exe artifact from the Actions run without a tag or release step.
+  # the main branch, on version tags (v*) or when triggered manually from the
+  # Actions tab. It is a slow step (Flutter SDK download + native build) and
+  # not needed for normal iteration.
+  #
+  # The packaged app is published as a zip in two places, so it can be
+  # downloaded later without a GitHub login and without waiting for anyone to
+  # re-run the build:
+  #   - Release asset on the "windows-latest" pre-release, refreshed by every
+  #     build from main (or a manual run). Stable download URL:
+  #     https://github.com/<owner>/<repo>/releases/tag/windows-latest
+  #   - Release asset on the tag's release when the build came from a v* tag.
+  # The workflow artifact uploaded below is kept as the copy tied to the run
+  # itself, and expires after 90 days.
   #
   # STILL-OPEN SCOPE (deferred, not dropped): the QEMU boot-verification step
   # originally scoped in plan-03 Task 6 remains unimplemented. It can be
@@ -40,8 +50,16 @@ jobs:
   # owner — the artifact this job produces is a manual smoke check in the
   # meantime (see README.md).
   build-windows:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
     runs-on: windows-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: build-windows
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -54,13 +72,45 @@ jobs:
       - name: Build Windows executable
         # --yes auto-accepts the Flutter SDK / build-template downloads;
         # --exclude keeps the venv, dev scratch data and git metadata out of
-        # the packaged app archive.
+        # the packaged app archive. The `jni` dependency override in
+        # pyproject.toml is required here: without it the Dart compile step
+        # fails against the `jni` version pinned by Flet's build template.
         run: uv run flet build windows --yes --verbose --exclude .venv --exclude dev-data --exclude .git
+
+      - name: Package the build as a zip
+        shell: pwsh
+        # `flet build windows` copies the release payload (exe, DLLs and
+        # data/) into build/windows, so zipping its contents keeps the
+        # expected layout when the user extracts the archive.
+        run: Compress-Archive -Path build/windows/* -DestinationPath sdb-caja-chica-windows.zip -Force
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: sdb-caja-chica-windows
-          path: build/windows
+          path: sdb-caja-chica-windows.zip
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
+
+      - name: Publish the zip as a release asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            tag="${GITHUB_REF_NAME}"
+            gh release view "$tag" > /dev/null 2>&1 ||
+              gh release create "$tag" --title "$tag" --notes "Windows build for $tag."
+          else
+            # Rolling release: keeps one stable, login-free download URL that
+            # always points at the newest successful build.
+            tag="windows-latest"
+            gh release delete "$tag" --yes --cleanup-tag || true
+            gh release create "$tag" \
+              --title "Windows build (latest)" \
+              --notes "Latest Windows build from ${GITHUB_SHA}." \
+              --target "$GITHUB_SHA" \
+              --prerelease
+          fi
+          gh release upload "$tag" sdb-caja-chica-windows.zip --clobber
