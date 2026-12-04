@@ -8,7 +8,7 @@ money field and a single primary action.
 
 Recording amount 0 via "Empezar con $ 0" writes the row too, making the offer
 strictly one-time per ledger. The write goes through the repository (which
-records the acting user, AGENTS.md §6) and never touches anything else.
+records the acting user) and never touches anything else.
 """
 
 from __future__ import annotations

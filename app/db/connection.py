@@ -1,16 +1,16 @@
 """SQLite connection setup, transaction helper, and migration runner.
 
 This module is the single place that configures a SQLite connection and the
-transaction discipline every repository write must go through (AGENTS.md §4).
-No ORM is used anywhere — raw ``sqlite3`` only (AGENTS.md §2).
+transaction discipline every repository write must go through. No ORM is used
+anywhere — raw ``sqlite3`` only.
 
-It also owns the archived-ledger read-only machinery (plan-04 Task 1):
+It also owns the archived-ledger read-only machinery:
 ``prepare_archived_copy`` stages a *copy* of an old ledger file and migrates
 that copy (never the original), and ``open_readonly_connection`` opens any
 path with the file locked read-only at the SQLite level plus ``query_only``
 as a second guard. The ``transaction`` helper refuses to start against a
 ``query_only`` connection, so no repository write can silently no-op against
-an archived ledger (AGENTS.md §1).
+an archived ledger.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class ReadOnlyLedgerError(RuntimeError):
 
     Raised by :func:`transaction` before any SQL runs, so a repository write
     against an archived (read-only) ledger fails loudly instead of silently
-    no-op'ing (plan-04 Task 2).
+    no-op'ing.
     """
 
 
@@ -42,12 +42,12 @@ class ArchivedLedgerTooNewError(RuntimeError):
     """Raised when an archived file's schema is newer than this app version.
 
     The app refuses to guess at a schema it does not know how to read — it
-    never attempts to "downgrade" an archived file (plan-04 Task 1).
+    never attempts to "downgrade" an archived file.
     """
 
 
 def open_connection(db_path: str | Path) -> sqlite3.Connection:
-    """Open a SQLite connection with the PRAGMAs required by DESIGN.md §5.2.
+    """Open a SQLite connection with this project's required PRAGMAs.
 
     ``row_factory`` is set to :class:`sqlite3.Row` so repository code can use
     named column access.
@@ -64,7 +64,7 @@ def _assert_writable(conn: sqlite3.Connection) -> None:
     """Raise :class:`ReadOnlyLedgerError` if ``query_only`` is ON.
 
     This is the single choke point that makes every repository write fail
-    fast against an archived ledger connection (plan-04 Task 2). The check
+    fast against an archived ledger connection. The check
     happens before any SQL runs — a write is never allowed to silently no-op.
     """
     row = conn.execute("PRAGMA query_only").fetchone()
@@ -79,7 +79,7 @@ def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Cursor]:
     """Commits on success, rolls back on any exception.
 
     Every multi-table write must run through this helper so a failed operation
-    can never leave a partially-written state behind (AGENTS.md §4). Refuses
+    can never leave a partially-written state behind. Refuses
     to start against a ``query_only`` connection (see :func:`_assert_writable`).
     """
     _assert_writable(conn)
@@ -144,7 +144,7 @@ def _execute_script_atomically(
 
     ``executescript`` implicitly commits pending transactions in autocommit
     mode, which would break per-migration atomicity — so statements are run
-    one by one inside an explicit BEGIN/COMMIT instead (AGENTS.md §4).
+    one by one inside an explicit BEGIN/COMMIT instead.
     """
     conn.execute("BEGIN")
     try:
@@ -171,7 +171,7 @@ def migrate(db_path: str | Path) -> list[int]:
     commits/rolls back, it does *not* close, and a leaked WAL connection would
     checkpoint (i.e. modify) the database file whenever it is eventually
     garbage-collected — unacceptable for the archived-ledger viewer, which
-    must never touch the archived file (plan-04 Task 1).
+    must never touch the archived file.
     """
     applied: list[int] = []
     conn = open_connection(db_path)
@@ -221,8 +221,8 @@ def _latest_migration_number() -> int:
 
 def _checkpoint_wal_into(path: str | Path) -> None:
     """Fold any ``-wal`` sidecar into the given DB file via a throwaway
-    connection, so the file becomes self-contained (mirrors the backup logic
-    from plan-03 Task 4, but always against the *copy*, never the original).
+    connection, so the file becomes self-contained (the same checkpoint the
+    backup takes, but always against the *copy*, never the original).
     """
     conn = sqlite3.connect(str(path))
     try:
@@ -239,11 +239,10 @@ def prepare_archived_copy(
     The archived file on disk is **never** touched: the file (and any
     ``-wal``/``-shm`` sidecars) are copied into ``tmp_dir``, the copy's WAL is
     checkpointed into the copy, and the existing migration runner is applied
-    against the copy (plan-04 Task 1, option (b)).
+    against the copy.
 
-    # TODO(reviewer): confirm archived-file migration strategy — the default
-    # is to migrate a throwaway copy (option (b) in plan-04 Task 1), so a
-    # ledger archived by an older app version opens in the current one.
+    # Strategy: migrate a throwaway copy, never the original, so a ledger
+    # archived by an older app version opens in the current one.
 
     Raises :class:`ArchivedLedgerTooNewError` if the copy's ``schema_version``
     is *ahead* of what this app version can read — the app refuses to guess at
@@ -279,7 +278,7 @@ def open_readonly_connection(path: str | Path) -> sqlite3.Connection:
     The SQLite URI ``mode=ro`` locks the file read-only at the engine level
     (the on-disk file cannot be modified by this connection), and
     ``PRAGMA query_only = ON`` adds a second belt-and-suspenders guard that
-    :func:`transaction` also checks before any write runs (plan-04 Task 1/2).
+    :func:`transaction` also checks before any write runs.
     """
     uri = Path(path).resolve().as_uri() + "?mode=ro"
     conn = sqlite3.connect(uri, uri=True, isolation_level=None)

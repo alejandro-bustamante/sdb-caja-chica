@@ -23,32 +23,26 @@ jobs:
         run: uv sync
 
       - name: Lint
-        run: uv run ruff check app tests
+        run: uv run ruff check .
 
       - name: Run tests
         run: uv run pytest
 
-  # Windows packaging (plan-05 Task 6). Deliberately gated: tests/lint above
-  # run on every push and PR, but `flet build windows` only runs on pushes to
-  # the main branch, on version tags (v*) or when triggered manually from the
-  # Actions tab. It is a slow step (Flutter SDK download + native build) and
-  # not needed for normal iteration.
+  # Windows packaging. Deliberately gated: the tests/lint job above runs on
+  # every push and PR, but `flet build windows` runs only on pushes to main, on
+  # version tags (v*), or on a manual run from the Actions tab
+  # (workflow_dispatch), because it downloads the Flutter SDK and performs a
+  # full native build.
   #
-  # The packaged app is published as a zip in two places, so it can be
-  # downloaded later without a GitHub login and without waiting for anyone to
-  # re-run the build:
-  #   - Release asset on the "windows-latest" pre-release, refreshed by every
-  #     build from main (or a manual run). Stable download URL:
-  #     https://github.com/<owner>/<repo>/releases/tag/windows-latest
-  #   - Release asset on the tag's release when the build came from a v* tag.
-  # The workflow artifact uploaded below is kept as the copy tied to the run
-  # itself, and expires after 90 days.
+  # The zipped app is published twice: as this run's artifact (kept 90 days),
+  # and as a release asset so it can be downloaded later without a GitHub login
+  # — the rolling "windows-latest" pre-release for builds from main or a manual
+  # run, or the tag's own release for a v* build.
   #
-  # STILL-OPEN SCOPE (deferred, not dropped): the QEMU boot-verification step
-  # originally scoped in plan-03 Task 6 remains unimplemented. It can be
-  # picked up as a small follow-up before a first real release to the shop
-  # owner — the artifact this job produces is a manual smoke check in the
-  # meantime (see README.md).
+  # Deferred, not dropped: boot-verifying the built .exe in a minimal QEMU VM is
+  # intended before a first release to the shop but is not implemented yet.
+  # Until then the artifact is smoke-tested by hand (see
+  # docs/dev/how-to/manual-qa.md, "Windows build"), the current release gate.
   build-windows:
     if: >-
       github.event_name == 'workflow_dispatch' ||

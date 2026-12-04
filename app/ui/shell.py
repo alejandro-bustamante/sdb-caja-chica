@@ -3,11 +3,10 @@ navigation rail switching a single content area between the daily-use screens,
 and a menu holding the backup (\"Copiar respaldo\"), archive-and-new-ledger, and
 archived-ledger viewer (\"Abrir ledger archivado…\" / \"Cerrar ledger archivado\").
 
-Per AGENTS.md §7 the header elements are structural, not per-screen. The shell
-also owns a mutable connection holder so the archive action (DESIGN.md §3.9,
-plan-03 Task 5) can swap the running app's ledger file without a restart, and
-the archived-ledger viewer (plan-04 Task 4) can temporarily serve a read-only
-copy of an old ledger with the exact same six screens.
+The header elements are structural, not per-screen. The shell also owns a
+mutable connection holder so the archive action can swap the running app's
+ledger file without a restart, and the archived-ledger viewer can temporarily
+serve a read-only copy of an old ledger with the same screens.
 """
 
 from __future__ import annotations
@@ -232,7 +231,7 @@ def build_shell(
             # While browsing an archived ledger, opening a nested archive,
             # archiving the read-only view, or backing up a throwaway temp
             # copy are not meaningful actions — only "close" is offered
-            # (plan-04 Task 4.5; deliberate scope decision, not an oversight).
+            # (a deliberate scope decision, not an oversight).
             menu.items = [
                 ft.PopupMenuItem(
                     icon=ft.Icons.CLOSE,

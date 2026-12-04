@@ -212,8 +212,7 @@ def build(
     ]
     if not read_only:
         # The create/edit row (description, payment split, submit) is a write
-        # surface and is not mounted while browsing an archived ledger
-        # (plan-04 Task 3).
+        # surface and is not mounted while browsing an archived ledger.
         column_children += [
             ft.Row([description_field, payment_split.control, submit_button], spacing=10),
             payment_hint,

@@ -539,7 +539,7 @@ def build(
     reload_recent()
 
     if read_only:
-        # Browse-only mode (plan-04 Task 3): the whole entry form — cart,
+        # Browse-only mode: the whole entry form — cart,
         # payment split, credit fields, submit — is a write surface and is not
         # mounted at all; only the "ventas de hoy" list stays.
         return ft.Row([recent_panel], expand=True)

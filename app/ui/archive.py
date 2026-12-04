@@ -1,11 +1,11 @@
-"""Archived-ledger session state (plan-04 Task 4).
+"""Archived-ledger session state.
 
 Owns the lifecycle of the read-only archived-ledger view: opening a source
 ``.db`` file stages a migrated throwaway copy (``prepare_archived_copy``),
 holds the read-only connection to it, and ``close()`` restores the live
 session and deletes the temp copy. Kept free of Flet so the full
 open -> browse -> export -> close cycle is unit-testable without booting the
-UI (plan-04 Task 6.3).
+UI.
 """
 
 from __future__ import annotations

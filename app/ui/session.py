@@ -1,10 +1,10 @@
 """Small immutable representation of the active app session.
 
 Carries just enough for the shell and every view: who is acting now. The
-acting user is always passed explicitly into every business-data write
-(AGENTS.md §6); views read ``user_id`` from here and never guess or default.
+acting user is always passed explicitly into every business-data write; views
+read ``user_id`` from here and never guess or default.
 
-``read_only`` marks an archived-ledger session (plan-04 Task 3): while true,
+``read_only`` marks an archived-ledger session: while true,
 views omit every write-triggering control and only the read surfaces stay
 mounted. Defaults to ``False`` so the normal live-ledger flow is unchanged.
 """

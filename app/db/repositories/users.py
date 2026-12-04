@@ -1,7 +1,7 @@
 """Repository for the ``users`` table.
 
 ``users`` is a plain, mutable *reference* table — the one place in the schema
-where a plain ``UPDATE`` is permitted (AGENTS.md §1).
+where a plain ``UPDATE`` is permitted.
 """
 
 from __future__ import annotations

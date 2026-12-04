@@ -1,7 +1,7 @@
-"""Tests for the Auditoría screen's pure controller (plan-05 Task 2 & 4).
+"""Tests for the Auditoría screen's pure controller.
 
 One summary assertion per (category, change_type) combination that is
-actually reachable per plan-05 Task 1.1's table — e.g. there is deliberately
+actually reachable — e.g. there is deliberately
 no "Catálogo, eliminación" test, since that combination never occurs.
 """
 

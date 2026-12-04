@@ -1,5 +1,5 @@
 """Shared cash/QR payment-split widget, mounted by the sales, expenses and
-restock screens (plan-03 Task 2).
+restock screens.
 
 The three screens all need "one or two amounts across cash/QR". This widget
 owns both amount fields plus the live "remaining" hint single time — instead

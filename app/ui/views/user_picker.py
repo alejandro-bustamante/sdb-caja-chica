@@ -5,8 +5,8 @@ most of the visual weight — a large title, a big dropdown and a full-width
 filled button inside a raised card. Creating a user is a secondary path
 (first run / new employee): a single compact line below the card, collapsed
 behind a small text link that expands an inline one-field form. It stays
-always reachable, never hidden (AGENTS.md §6: this is the only identity
-mechanism, no real auth).
+always reachable, never hidden: this is the only identity mechanism, and there
+is no real authentication.
 """
 
 from __future__ import annotations

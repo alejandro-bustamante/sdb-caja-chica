@@ -1,6 +1,6 @@
 """All user-facing Spanish text, centralized.
 
-Per AGENTS.md §3 / DESIGN.md §5.4, this is the ONLY place UI strings live.
+Per the language rule, this is the ONLY place UI strings live.
 Never inline a user-facing literal inside a view file — reference a key here
 so the English/Spanish boundary stays unambiguous.
 """
@@ -297,7 +297,7 @@ EXPORT_BALANCE_CASH_AVAILABLE = "Efectivo disponible al cierre"
 EXPORT_BALANCE_QR_AVAILABLE = "QR disponible al cierre"
 EXPORT_BALANCE_TOTAL_AVAILABLE = "Disponible total al cierre"
 
-# --- Audit trail screen (plan-05) -------------------------------------------
+# --- Audit trail screen -------------------------------------------
 
 NAV_AUDITORIA = "Auditoría"
 AUDIT_TITLE = "Auditoría de cambios"
@@ -327,7 +327,7 @@ AUDIT_LOAD_MORE = "Cargar más"
 AUDIT_EXPORT_BUTTON = "Exportar esta vista"
 AUDIT_EXPORT_FILE_NAME = "auditoria_{date}.xlsx"
 
-# Summary templates (plan-05 Task 2.3) — business facts only, never
+# Summary templates — business facts only, never
 # implementation details like logical_id / version / superseded_at.
 AUDIT_VENTAS_REGISTRO = "Venta registrada por {user} — ${amount} ({methods})"
 AUDIT_VENTAS_EDICION = "Venta editada por {user} — ${amount}"
@@ -341,7 +341,7 @@ AUDIT_GASTOS_ELIMINACION = "Gasto '{description}' anulado por {user}"
 AUDIT_FIADO_REGISTRO = "Abono de ${amount} recibido de '{customer}' por {user}"
 AUDIT_ARQUEO_REGISTRO = "Arqueo por {user} — contado ${counted}, esperado ${expected}, diferencia ${diff}"
 
-# Expandable detail (plan-05 Task 4) — before/after comparisons.
+# Expandable detail — before/after comparisons.
 AUDIT_DETAIL_BUTTON = "Ver detalle"
 AUDIT_DETAIL_HIDE = "Ocultar detalle"
 AUDIT_DETAIL_VOIDED_PREFIX = "Antes de anular:"

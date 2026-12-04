@@ -4,8 +4,8 @@ Flet's ``ft.DatePicker`` renders as a blank/transparent overlay in this
 version's web client — the dialog never appears and the user is left staring
 at a white screen they cannot dismiss. This component is a hand-rolled
 month-grid picker built on the plain ``ft.AlertDialog`` primitive that is
-already proven to work everywhere else in the app (see AGENTS.md: raw
-primitives over framework conveniences when the framework one is broken).
+already proven to work everywhere else in the app: raw primitives over
+framework conveniences when the framework one is broken.
 
 Spanish UI text (weekday letters, month names, button labels) lives in
 ``strings_es`` per the language convention.

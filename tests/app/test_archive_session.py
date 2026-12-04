@@ -1,4 +1,4 @@
-"""Integration test for the archived-ledger viewer (plan-04 Task 6.3).
+"""Integration test for the archived-ledger viewer.
 
 Runs the full open -> browse -> export -> close cycle against a fixture
 archived file and asserts the live ledger's own data, balance, and on-disk
@@ -157,7 +157,7 @@ def test_full_archive_cycle_leaves_live_ledger_untouched(db_path, tmp_path):
 
 def test_shell_header_keeps_menu_and_archive_banner(conn, user_id):
     """The shell's header row always keeps the menu button; in archive mode
-    the user bar is swapped for the SOLO LECTURA banner (plan-04 Task 3/4)."""
+    the user bar is swapped for the SOLO LECTURA banner."""
     from app.ui.shell import build_shell
 
     class StubPage:

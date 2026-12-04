@@ -1,4 +1,4 @@
-"""Unit tests for the Excel export service and its controller (plan-03 Task 7).
+"""Unit tests for the Excel export service and its controller.
 
 The build-smoke tests already cover that the export view constructs; these
 tests cover the actual workbook contents and the date-range validation that
@@ -193,8 +193,7 @@ def _audit_sheet_rows(out) -> list[tuple]:
 
 def test_export_range_audit_sheet_covers_all_events(conn, user_id, tmp_path):
     """The general export's Auditoría sheet matches what the screen would show
-    with "Todo/Todos/Todas" filters for the same date range (plan-05 Task
-    5.1 / 5 exit criteria)."""
+    with "Todo/Todos/Todas" filters for the same date range."""
     _seed(conn, user_id)
     out = excel_export.export_range(conn, date.today(), date.today(), tmp_path / "out.xlsx")
 
@@ -215,7 +214,7 @@ def test_export_range_audit_sheet_covers_all_events(conn, user_id, tmp_path):
 
 def test_export_audit_events_filtered_matches_query(conn, user_id, other_user_id, tmp_path):
     """The dedicated "Exportar esta vista" workbook uses the exact active
-    filters, including a single user/category/type (plan-05 Task 5.2)."""
+    filters, including a single user/category/type."""
     _seed(conn, user_id)
     from app.domain.types import SaleItemInput, SalePaymentInput
 

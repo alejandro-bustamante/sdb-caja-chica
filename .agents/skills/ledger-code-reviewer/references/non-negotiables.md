@@ -1,6 +1,7 @@
 # Non-Negotiable Criteria — Extracted Checklist
 
-Source of truth: `AGENTS.md` and `DESIGN.md` at the project root. This file exists so the reviewer
+Source of truth: `AGENTS.md` (Brief and Critical constraints) and `guidelines/` (architecture,
+code_style, design) at the project root. This file exists so the reviewer
 doesn't have to re-derive or re-interpret the rules on every review — treat the wording here as
 authoritative for review purposes, and re-read the source docs only if something here seems to
 have drifted from them.
@@ -11,7 +12,7 @@ Each item below includes: the rule, why it exists, and concrete things to grep/c
 
 ## 1. Append-only business data — no `UPDATE`/`DELETE`
 
-**Rule** (AGENTS.md §1): Never write `UPDATE` or `DELETE` against business data: product prices,
+**Rule** (guidelines/architecture.md, Key constraints): Never write `UPDATE` or `DELETE` against business data: product prices,
 sales, sale items, sale payments, expenses, batches, stock movements, debt payments, cash counts.
 Every edit = new row with same `logical_id`, `version + 1`, and `superseded_at` set on the
 previous version. Every delete = new version with `deleted_at` set.
@@ -41,7 +42,7 @@ structurally impossible, not just discouraged by convention.
 
 ## 2. No mutable stock/balance counters
 
-**Rule** (DESIGN.md §2, AGENTS.md §1): Stock and money are never stored as values that get
+**Rule** (guidelines/architecture.md, Data & persistence): Stock and money are never stored as values that get
 overwritten. Current stock = sum of `stock_movements` for a product. Available cash/QR/balance is
 always computed at query time from sales, payments, debt collections, and expenses — never cached
 as a mutable stored value.
@@ -54,7 +55,8 @@ to prevent.
 - Any column that looks like `current_stock`, `balance`, `total_available`, etc. that is written
   to directly (not read via aggregate query).
 - Any "correction" to stock that isn't itself a new signed `stock_movements` row with a reason.
-- Balance formula in code should match DESIGN.md §3.8:
+- The balance formulas are defined once, in `app/domain/balance.py`; the rule they
+must never break is in `guidelines/architecture.md` (Key constraints):
   ```
   available_cash = cash_sales + collected_debt_payments(cash portion) − expenses
   available_qr   = qr_sales
@@ -62,13 +64,13 @@ to prevent.
   ```
   Verify any reimplementation of this formula matches semantically, including that expenses are
   subtracted once (not double-subtracted from both cash and total, unless that's the intended
-  reading — check DESIGN.md if ambiguous rather than assuming).
+  reading — check the guidelines if ambiguous rather than assuming).
 
 ---
 
 ## 3. No ORM
 
-**Rule** (DESIGN.md §5.1, AGENTS.md §2): Raw `sqlite3` + thin repository layer only. No
+**Rule** (guidelines/code_style.md, Patterns to avoid): Raw `sqlite3` + thin repository layer only. No
 SQLAlchemy ORM or similar, even to "simplify" a hard-to-read repository function.
 
 **Why**: an ORM's mutable in-memory objects with implicit `UPDATE`-on-attribute-mutation work
@@ -83,7 +85,7 @@ to the DB.
 
 ## 4. Explicit transactions for multi-table writes
 
-**Rule** (DESIGN.md §5.2, AGENTS.md §4): Any operation touching more than one table (sale + items
+**Rule** (guidelines/code_style.md, Patterns to follow): Any operation touching more than one table (sale + items
 + payments + stock movements; batch + items + stock movements) must be wrapped in a single
 transaction — full commit or full rollback, no partial-write intermediate state ever observable.
 
@@ -99,7 +101,7 @@ transaction — full commit or full rollback, no partial-write intermediate stat
 
 ## 5. User attribution on every business write
 
-**Rule** (DESIGN.md §3.6, AGENTS.md §6): Every sale, expense, batch, debt payment write function
+**Rule** (guidelines/architecture.md, Key constraints): Every sale, expense, batch, debt payment write function
 must accept and store the acting user as an explicit argument — never inferred, never defaulted,
 never read from a global. Reassignment to a different user is a new version; the original
 `registered_by_user`/timestamp on prior versions must remain visible in history, never overwritten.
@@ -112,7 +114,7 @@ implemented as an `UPDATE` on the existing row instead of a new version.
 
 ## 6. Snapshots vs. references
 
-**Rule** (DESIGN.md §3.3, AGENTS.md §5): `sale_items.unit_price_applied` is a snapshot — must
+**Rule** (guidelines/architecture.md, Data & persistence): `sale_items.unit_price_applied` is a snapshot — must
 never change after the sale even if catalog price changes later; never recompute historical sale
 totals by joining against current `product_prices`. `batches.expense_logical_id` and similar are
 references (pointers to a `logical_id`), not copies of the pointed-to data.
@@ -125,7 +127,7 @@ reference and confirm the implementation matches that choice.
 
 ## 7. Language boundary
 
-**Rule** (DESIGN.md §5.4, AGENTS.md §3): UI-facing text (labels, buttons, messages) in Spanish,
+**Rule** (guidelines/code_style.md, Language): UI-facing text (labels, buttons, messages) in Spanish,
 centralized in the strings module (e.g. `ui/strings_es.py`). Everything else — code, identifiers,
 comments, schema, docs, commit messages — in English. Never mixed within the same layer.
 
@@ -137,7 +139,7 @@ names anywhere in the DB or Python layer.
 
 ## 8. Migrations, not ad-hoc schema edits
 
-**Rule** (DESIGN.md §5.2/§6, AGENTS.md §8): Schema changes ship as a new numbered file under
+**Rule** (guidelines/architecture.md, Data & persistence): Schema changes ship as a new numbered file under
 `db/migrations/`, applied via the `schema_version` mechanism. Never edit `schema.sql` directly
 expecting existing `.db` files to pick up the change; never edit an existing migration file after
 the fact.
@@ -149,7 +151,7 @@ that modifies an already-existing migration file's content instead of adding a n
 
 ## 9. UX invariants
 
-**Rule** (AGENTS.md §7):
+**Rule** (guidelines/design.md, Interaction principles):
 - Current user indicator visible at all times, not just at login — never removed/shrunk.
 - Available balance remains the single most prominent number on the main screen.
 - Manual price override on a sale line stays a secondary/hidden control (icon or context menu),
@@ -165,7 +167,7 @@ the full-payment fast path or removes/gates the partial-payment path.
 
 ## 10. Explicit non-goals (scope discipline)
 
-**Rule** (DESIGN.md §7, AGENTS.md §9): No cost/margin/profit tracking. No customer database or
+**Rule** (AGENTS.md, Non-goals): No cost/margin/profit tracking. No customer database or
 auth beyond a name-only user picker. No shift/schedule modeling or enforcement. No automatic
 time-based DB split (only the explicit "Archive and start a new ledger" action). No
 general-purpose reporting/analytics beyond the four Excel export sheets. No multi-user concurrency

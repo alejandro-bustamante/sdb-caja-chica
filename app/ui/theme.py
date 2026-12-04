@@ -12,7 +12,7 @@ Accessibility notes: accent red (#E57373) and error red (#FF6E63) both clear
 (≈5.6:1); balance-banner text is near-black on an off-white banner (≈15:1).
 
 UI-facing strings stay in ``strings_es.py`` (Spanish); everything here is
-code-level naming in English per AGENTS.md §3.
+code-level naming in English (see guidelines/code_style.md).
 """
 
 from __future__ import annotations

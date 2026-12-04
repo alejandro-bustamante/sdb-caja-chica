@@ -4,7 +4,7 @@ Every edit / void / reassignment inserts a brand-new sales row and rebuilds
 the version's own shelf of items, payments, and stock movements, so the net
 stock effect and money effect of a ``logical_id`` always reflect only its
 current (non-deleted) version. Old rows are never touched except for setting
-``superseded_at`` (AGENTS.md §1, §4).
+``superseded_at``.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def _reject_edited_credit_sale_with_collections(
 
     Collections on a credit sale are append-only money rows tied to the sale's
     versions. Re-versioning the sale after money has been collected would make
-    ``available_cash`` disagree with the outstanding debt (AGENTS.md §1). A
+    ``available_cash`` disagree with the outstanding debt. A
     negative/rebate payment mechanism is explicitly out of scope, so the safe
     option is to reject the edit/void of a collected credit sale with a
     ``ValidationError``.

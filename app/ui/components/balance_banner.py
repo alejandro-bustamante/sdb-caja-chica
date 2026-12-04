@@ -1,4 +1,4 @@
-"""Balance banner — the single most prominent number (AGENTS.md §7)."""
+"""Balance banner — the single most prominent number in the app."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ def build_balance_banner(
 class BalanceBanner:
     """The prominent balance banner, self-refreshing from the ledger.
 
-    Mounted once at the shell level (AGENTS.md §7). ``refresh(conn)``
+    Mounted once at the shell level. ``refresh(conn)``
     recomputes total/cash/QR and updates the existing widget values, so the
     shell can re-render the number after any write without rebuilding the
     widget tree.

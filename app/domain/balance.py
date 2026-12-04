@@ -1,15 +1,15 @@
 """Derived money/stock calculations — pure SELECTs, never any writes.
 
 Money is stored as integer cents and every computation here uses integer
-arithmetic (exact — no floats). The formulas follow DESIGN.md §3.8, with
-expenses split by payment method:
+arithmetic (exact — no floats). The formulas, with expenses split by payment
+method, are:
 
     available_cash = opening_cash + cash_sales + collected_debt_payments - cash_expenses
     available_qr   = qr_sales - qr_expenses
     total_available = available_cash + available_qr
 
 Each balance is derived from the underlying ledger tables at query time —
-nothing here is ever cached or stored as a mutable value (AGENTS.md §1).
+nothing here is ever cached or stored as a mutable value.
 """
 
 from __future__ import annotations
@@ -96,13 +96,12 @@ def _sum_expense_payments(
 # debt_payments row is always attached to a sale's one and only version.
 # If that guard is ever removed, this function must be revisited.
 #
-# TODO(reviewer): confirm debt payment method assumption. DESIGN.md §3.8 left
-# the split ambiguous ("collected debt payments (cash portion...)"). This app
-# treats every debt collection as cash (option (a) in plan-03 Task 1.4): the
-# smallest change, no schema migration, and matches the likely real-world case
-# (a fiado is usually settled in cash at the register). There is no `method`
-# column on `debt_payments`; if a QR-settled debt is ever needed, that requires
-# migration 0004 (option (b)).
+# PENDING (owner): every debt collection is counted as cash. The Brief does
+# not split a collection between cash and QR, and `debt_payments` has no
+# `method` column, so a collection always raises available_cash — the likely
+# real-world case (a fiado is settled in cash at the register). Recording a
+# QR-settled debt would be a schema change (a `method` column plus the UI to
+# set it), not a query tweak.
 def _sum_collected_debt_payments(
     conn: sqlite3.Connection, as_of: int | None
 ) -> int:
@@ -118,7 +117,7 @@ def _sum_opening_cash(conn: sqlite3.Connection, as_of: int | None) -> int:
     """One-time opening cash recorded at onboarding (0 when not yet recorded).
 
     Part of the derived cash sum like any other ledger entry — never a cached
-    balance (AGENTS.md §1). ``as_of`` excludes an opening row recorded after
+    balance. ``as_of`` excludes an opening row recorded after
     the cutoff, matching the other range/as-of sums.
     """
     sql = "SELECT COALESCE(SUM(amount), 0) AS total FROM opening_cash"

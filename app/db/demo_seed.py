@@ -5,7 +5,7 @@ something to look at on first load: two cashiers, a small catalog, a restock
 batch with its linked expense, cash/QR/credit sales, a partial debt payment,
 an independent expense, and a cash count.
 
-Everything goes through the regular repositories (AGENTS.md §2, §4, §6), so
+Everything goes through the regular repositories, so
 the invariants hold exactly as in the desktop app. The seed is idempotent by
 design: it only runs when the ledger has no users at all.
 """

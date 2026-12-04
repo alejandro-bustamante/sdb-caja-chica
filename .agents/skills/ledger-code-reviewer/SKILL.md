@@ -40,9 +40,12 @@ Before reviewing anything, read both project reference documents in full, even i
 remember them from earlier in the conversation — design details are easy to misremember and the
 cost of re-reading is small compared to the cost of missing a violation:
 
-- `DESIGN.md` — the domain model, invariants, and rationale.
-- `AGENTS.md` — the condensed, enforceable rules (this is the primary checklist source, see
-  `references/non-negotiables.md` for the extracted, reviewer-ready version).
+- `AGENTS.md` — the brief: purpose, scope, non-goals, success criteria and the critical
+  constraints.
+- `guidelines/architecture.md` — the domain model, invariants, data-model rules and the glossary.
+- `guidelines/code_style.md` — the language boundary, patterns, error handling.
+- `guidelines/design.md` — the UI invariants.
+- `references/non-negotiables.md` — the extracted, reviewer-ready checklist.
 
 Then identify which review mode applies (ask the user only if genuinely ambiguous — see "Choosing
 a mode" below).
@@ -147,8 +150,8 @@ When there *is* something to report, structure it like this:
 ## Must-fix (non-negotiable violations)
 For each one:
 - **What**: the specific line/function/table affected.
-- **Which rule**: cite the exact rule from `references/non-negotiables.md` (or DESIGN.md/AGENTS.md
-  section) that's violated.
+- **Which rule**: cite the exact rule from `references/non-negotiables.md` (or the guideline it
+  comes from) that's violated.
 - **Why it matters**: the concrete failure mode this enables (e.g. "silent unrecoverable data
   loss if a user edits this record twice").
 - **Required fix**: the specific change needed. Be prescriptive, not vague — the implementer LLM
@@ -164,7 +167,7 @@ each — this is what lets the implementer (or a future reviewer) confirm every 
 actually checked, not just the ones that happened to fail.
 
 ## Out of scope / flagged for the user
-Anything that looks like scope creep beyond DESIGN.md/AGENTS.md, or an ambiguous judgment call
+Anything that looks like scope creep beyond the Brief in `AGENTS.md`, or an ambiguous judgment call
 that needs a human decision rather than an LLM fix.
 ```
 
@@ -175,7 +178,8 @@ the fix sound easier than it is.
 ## Anti-patterns to actively resist while reviewing
 
 - Do not accept "this is a temporary/internal-only path so the invariant doesn't apply" — the
-  append-only and transaction rules have no carve-outs in this project (see `AGENTS.md` §1, §4).
+  append-only and transaction rules have no carve-outs in this project (see `AGENTS.md` →
+  Critical constraints, and `guidelines/architecture.md`).
 - Do not accept a comment or docstring claiming correctness as a substitute for tracing the actual
   SQL/logic.
 - Do not let a large, otherwise-good design proposal get a pass on one bad sub-component because

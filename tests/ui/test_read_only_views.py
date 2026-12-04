@@ -1,4 +1,4 @@
-"""Read-only view tests (plan-04 Task 3 exit criteria).
+"""Read-only view tests.
 
 With ``session.read_only = True`` every screen must construct without raising
 and must not mount any write-triggering control (create/edit/void/mark-paid/

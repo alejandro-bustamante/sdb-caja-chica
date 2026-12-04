@@ -1,13 +1,13 @@
 """Pure controller logic for the Auditoría screen — no Flet imports.
 
-Summary builders (plan-05 Task 2) turn an :class:`audit.AuditEvent` into a
+Summary builders turn an :class:`audit.AuditEvent` into a
 single Spanish sentence at the level of business facts a shop owner cares
 about — who, what, how much. Implementation details of the append-only design
 (``logical_id``, ``version``, ``superseded_at``, ``deleted_at``) are never
-mentioned in any UI text (plan-05 Task 2.2). Every template lives in
+mentioned in any UI text. Every template lives in
 ``strings_es.py``.
 
-``detail_lines`` (plan-05 Task 4) builds the expandable before/after
+``detail_lines`` builds the expandable before/after
 comparison for edited/voided sales and expenses, reusing the existing history
 read helpers (``sales_repo.get_sale_history`` / ``get_sale_items`` /
 ``get_sale_payments``) plus the previous-version fields the audit query
@@ -66,7 +66,7 @@ def time_preset_label(key: str) -> str:
 
 
 def default_time_preset() -> str:
-    """The screen's first-load time filter (plan-05 Task 3.2): 24 hours, so
+    """The screen's first-load time filter: 24 hours, so
     opening the screen never fetches a long ledger's entire history."""
     return "24h"
 

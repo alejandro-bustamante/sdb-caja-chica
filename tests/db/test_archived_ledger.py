@@ -1,4 +1,4 @@
-"""Tests for the archived-ledger connection machinery (plan-04 Tasks 1 & 2).
+"""Tests for the archived-ledger connection machinery.
 
 Covers ``prepare_archived_copy`` (original file preserved byte-for-byte, the
 copy migrated to the latest schema, WAL sidecars folded in, newer-schema files
@@ -134,8 +134,7 @@ def test_open_readonly_connection_is_query_only(db_path):
 
 def test_write_repo_functions_raise_readonly_error(db_path):
     """Every repository write raises ReadOnlyLedgerError against a read-only
-    connection, before any SQL runs — no row is ever inserted (plan-04 Task 2
-    exit criteria)."""
+    connection, before any SQL runs — no row is ever inserted."""
     conn = open_connection(db_path)
     try:
         user_id = users_repo.create_user(conn, "Alice")

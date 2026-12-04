@@ -1,9 +1,9 @@
 """Shared pure helpers for the view layer: input parsing, timestamp display,
 and the cash/QR payment-split interaction used by the sales, expenses and
-restock screens (plan-03 Task 2).
+restock screens.
 
-No Flet imports — unit-testable without booting the UI (plan Task 1 §2,
-Task 8). Presentational formatting decisions (number text -> cents, unix
+No Flet imports — unit-testable without booting the UI. Presentational
+formatting decisions (number text -> cents, unix
 timestamp -> readable string) live here so views only wire widgets.
 """
 
@@ -73,9 +73,9 @@ def payment_split_status(
 
     This is the single implementation of the "do the two amounts cover the
     total?" arithmetic, shared by the sales (needs a ``total``), expenses
-    (any positive split) and restock (empty = no linked expense) screens —
-    plan-03 Task 2 exit criteria: the sum/remaining logic is tested once here
-    and reused by every screen's controller.
+    (any positive split) and restock (empty = no linked expense) screens: the
+    sum/remaining logic is tested once here and reused by every screen's
+    controller.
 
     With ``total`` set (sales-style) the split must reach it exactly, and the
     hint reports how much remains / how much is overpaid. Without a ``total``

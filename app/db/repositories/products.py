@@ -83,7 +83,7 @@ def update_product_price(
     """Append a new price row and supersede the previous one.
 
     Never overwrites an old price value — it only marks the current row
-    superseded and inserts the new one (AGENTS.md §1).
+    superseded and inserts the new one.
     """
     with transaction(conn):
         conn.execute(
