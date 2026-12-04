@@ -7,10 +7,11 @@
 
 `.github/workflows/ci.yml` has two jobs:
 
-- `test` — runs on every push and pull request: `uv sync`, `uv run ruff check .`,
+- `test` — on every push and pull request: `uv sync`, `uv run ruff check .`,
   `uv run pytest`.
-- `build-windows` — runs only on a push to `main` or on a `v*` tag, because it
-  downloads the Flutter SDK and performs a native build.
+- `build-windows` — only on a push to `main`, on a `v*` tag, or on a manual run
+  from the Actions tab (`workflow_dispatch`), because it downloads the Flutter
+  SDK and performs a native build. Concurrent builds are serialised.
 
 The build step is:
 
@@ -20,19 +21,30 @@ uv run flet build windows --yes --verbose --exclude .venv --exclude dev-data --e
 
 `--yes` accepts the Flutter SDK and build-template downloads; the excludes keep
 the virtualenv, the development ledger and git metadata out of the app archive.
-The output under `build/windows` is uploaded as the artifact
-`sdb-caja-chica-windows` (kept 30 days).
+The job then zips the payload — `Compress-Archive -Path build/windows/*` — into
+`sdb-caja-chica-windows.zip`, because `build/windows` holds the `.exe`, its DLLs
+and the `data/` folder.
+
+The build depends on the pins in `pyproject.toml`: `flet` and `flet-cli` on the
+same exact version, and the `jni` override for the Dart compile step. Changing
+one of them is a build change, not a routine dependency bump.
 
 ## Getting the artifact
 
-1. Open the repository's **Actions** tab and pick the most recent `CI` run on
-   `main` (or on the tag you want).
-2. Under **Artifacts**, download `sdb-caja-chica-windows`.
-3. Extract it anywhere and run `sdb_caja_chica.exe` — the filename comes from
-   `[project].name` in `pyproject.toml`.
+Two copies are published from each successful build:
 
-The ledger is written to the per-user app-data folder, not next to the
-executable (see `docs/dev/reference/configuration.md`).
+- **This run's artifact**, `sdb-caja-chica-windows.zip` (kept 90 days), under the
+  run's **Artifacts** section in the Actions tab.
+- **A release asset**, downloadable without a GitHub login:
+  - builds from `main` (and manual runs) refresh the rolling pre-release
+    **Releases → "Windows build (latest)"** (`/releases/tag/windows-latest`), so
+    that URL always points at the newest successful build;
+  - a `v*` build attaches the same zip to that tag's release.
+
+Extract the zip anywhere and run `sdb_caja_chica.exe` — the filename comes from
+`[project].name` in `pyproject.toml`. The ledger is written to the per-user
+app-data folder, not next to the executable (see
+`docs/dev/reference/configuration.md`).
 
 ## Before handing it over
 
@@ -44,4 +56,4 @@ intended but not implemented yet, so this manual pass is the release gate.
 ## Local build
 
 A local build needs the Flutter SDK and its Windows toolchain installed; the
-supported route from this repository is the CI artifact.
+supported route from this repository is the CI build.

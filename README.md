@@ -34,9 +34,9 @@ Details: `docs/dev/reference/configuration.md`.
 - Run: `uv run python -m app.main`
 
 The Windows build downloads the Flutter SDK and performs a full native build, so
-it runs in CI rather than locally;
-`docs/dev/how-to/build-windows-executable.md` explains how to obtain the
-artifact.
+it runs in CI (or from the Actions tab) rather than locally;
+`docs/dev/how-to/build-windows-executable.md` explains how to download the
+result.
 
 ## Agents and contributors
 

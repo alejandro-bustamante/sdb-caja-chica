@@ -32,12 +32,18 @@ supported as one.
 
 ## Deployment
 
-- **Windows executable:** the `build-windows` job runs only on a push to `main`
-  or on a `v*` tag, because `flet build windows` downloads the Flutter SDK and
-  performs a full native build — too slow for every commit. It uploads the
-  `sdb-caja-chica-windows` artifact (the `build/windows` output). Delivery is
-  manual: whoever releases downloads the artifact, extracts it and runs the
-  `.exe`. There is no installer and no auto-update.
+- **Windows executable:** the `build-windows` job runs only on a push to
+  `main`, on a `v*` tag, or on a manual run, because `flet build windows`
+  downloads the Flutter SDK and performs a full native build — too slow for
+  every commit. It zips `build/windows` and publishes the zip both as the run's
+  artifact (90 days) and as a release asset: the rolling `windows-latest`
+  pre-release for builds from `main` or a manual run, the tag's own release for
+  a `v*` build. Delivery is manual: whoever releases downloads the zip, extracts
+  it and runs the `.exe`. There is no installer and no auto-update.
+- **Packaging versions are pinned.** `flet` and `flet-cli` in `pyproject.toml`
+  must stay on the same exact version: the build bundles the app's dependencies
+  with the CLI's template, so a floating range ships a Flet newer than the code
+  targets. The `jni` override there exists for the same reason.
 - **Web demo:** `.github/workflows/pages.yml` runs `flet publish` on every push
   to `main` (and on manual dispatch) and deploys the static `dist/` to GitHub
   Pages.
