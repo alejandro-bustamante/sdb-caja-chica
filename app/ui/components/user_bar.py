@@ -1,4 +1,4 @@
-"""Persistent current-user indicator bar (AGENTS.md §7: never remove/shrink).
+"""Persistent current-user indicator bar — never remove or shrink it.
 
 The bar also hosts the logout action, placed at its right end: visible at all
 times in the same space as the identity indicator, but styled as a quiet

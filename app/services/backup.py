@@ -1,10 +1,10 @@
-"""On-demand database backup — DESIGN.md §5.2, plan-03 Task 4.
+"""On-demand database backup and ledger-file helpers.
 
 A plain file copy of the current SQLite ledger into a timestamped filename
 inside ``backup_dir``. Because the DB runs in WAL mode, the copy is preceded by
 ``PRAGMA wal_checkpoint(TRUNCATE)`` so the resulting file is self-contained and
 carries no uncommitted WAL data. No automatic schedule — this is a manual,
-on-demand action (DESIGN.md §7).
+on-demand action.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def _backup_is_from_today(target: Path) -> bool:
 def ensure_daily_backup(
     source_path: str | Path, backup_dir: str | Path
 ) -> Path | None:
-    """Create today's rolling backup, replacing yesterday's (DESIGN.md §5.2).
+    """Create today's rolling backup, replacing yesterday's.
 
     Called once at app startup. If the rolling backup file does not exist yet,
     or was last written on a previous day, a fresh self-contained copy of the
@@ -88,8 +88,8 @@ def next_archive_path(data_dir: str | Path) -> Path:
     """A fresh, never-existing ledger file path in ``data_dir``.
 
     Used by the "archive and start a new ledger" action: the current file stays
-    untouched and a new empty file is created at this timestamped path (plan-03
-    Task 5). The running app switches its connection to the returned path.
+    untouched and a new empty file is created at this timestamped path. The
+    running app switches its connection to the returned path.
     """
     target_dir = Path(data_dir)
     target_dir.mkdir(parents=True, exist_ok=True)

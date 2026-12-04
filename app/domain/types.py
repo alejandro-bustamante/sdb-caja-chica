@@ -1,7 +1,7 @@
 """Shared lightweight data structures used across domain and repositories.
 
-Money values are integer cents throughout (AGENTS.md / DESIGN.md — never
-floats). Quantities are integers.
+Money values are integer cents throughout (never floats). Quantities are
+integers.
 """
 
 from __future__ import annotations

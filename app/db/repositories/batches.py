@@ -19,7 +19,7 @@ def create_batch(
 ) -> int:
     """Create a restock batch, its optional expense, items, and stock movements.
 
-    One transaction (AGENTS.md §4): the batch must never exist without its
+    One transaction: the batch must never exist without its
     stock movements. ``items`` is a list of ``(product_id, quantity)``.
     If ``expense_payments`` is non-empty, a linked ``expenses`` row (version 1)
     is created to record the money leaving the register (split by method).

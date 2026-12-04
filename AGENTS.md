@@ -1,153 +1,146 @@
 # AGENTS.md
 
-Guidelines for any AI assistant (local LLM or otherwise) working on this
-codebase. This project is a small desktop app (Python + Flet + SQLite) for
-tracking sales, stock, expenses, and cash balance for a small shop. Full
-context lives in `DESIGN.md` — read it before making non-trivial changes if
-you haven't already.
+Read `guidelines/workflow.md` before making any change.
 
-## 1. The one rule that matters most
+## Purpose
 
-**Never write code that does `UPDATE` or `DELETE` on business data**
-(products' prices, sales, sale items, sale payments, expenses, batches,
-stock movements, debt payments, cash counts).
+A desktop ledger for a small shop that replaces the spreadsheet it previously
+used to track sales, stock, expenses, fiado debts and the cash/QR balance —
+keeping a complete, immutable history of every record so an accidental edit or
+deletion can never destroy what the shop actually did.
 
-Every "edit" must be implemented as:
-1. Insert a new row with the same `logical_id` and `version + 1`.
-2. Set `superseded_at` on the previous version.
+## Brief
 
-Every "delete" must be implemented as a new version with `deleted_at` set —
-never an actual `DELETE FROM`.
+The Brief is the source of truth for what this project is. Nothing outside
+Scope gets built, and nothing listed as a Non-goal gets built without revising
+this section first.
 
-If you find yourself about to write `UPDATE table SET ... WHERE id = ?` on
-one of these tables, stop — that is very likely the wrong approach. The only
-tables that may use plain `UPDATE` are non-business/reference tables like
-`users` (e.g. toggling `active`) or `schema_version`.
+### Target user
 
-Stock and money must never be stored as a value you overwrite. They are always
-derived by summing the relevant ledger tables (`stock_movements`, sales,
-payments, expenses) at query time. Do not introduce a cached "current stock"
-or "current balance" column that gets updated in place — this reintroduces
-exactly the failure mode (silent, unrecoverable data drift) the app exists to
-prevent.
+The owner of a small side business (a petty-cash shop) and the two or three
+people who work the register. They use it daily on a Windows desktop, offline,
+with no accounts or passwords — only a name picked at start-up. Their previous
+tool was a spreadsheet, and their expectation is that it keeps working the way
+the spreadsheet did, minus the data loss.
 
-Schema migrations are an exception to "never UPDATE": a migration may use
-`UPDATE` to backfill a newly added column (e.g. populating
-`batches.expense_logical_id` from the old `expense_id` in
-`0002_batches_expense_reference.sql`). This is not an edit to a business
-record — it's a one-time structural backfill tied to a schema change, run
-once via the `schema_version` mechanism, not a runtime write path. Runtime
-repository code must still never `UPDATE`/`DELETE` business data.
+### Scope
 
-## 2. Do not use an ORM
+- Catalog of products with an append-only price history; a product can be
+  deactivated without losing its history.
+- Sales paid in cash, by QR, split across both, or on credit ("fiado") with a
+  free-text customer name and an optional note. A sale line stores the price
+  actually applied, and can carry a hidden manual override.
+- Restock batches ("lote"): products and quantities, with an optional linked
+  expense for the money that left the register.
+- Free-form expenses, paid in cash, by QR or split, editable and voidable.
+- Debt collection: one click to mark a credit sale fully paid, or a partial
+  payment ("abono").
+- Cash counts ("arqueo"): a snapshot of counted vs. expected cash, recorded
+  with its difference and never corrected afterwards.
+- A derived balance — cash, QR and total available — as the most prominent
+  number on the main screen.
+- Excel export over a chosen date range: sales, expenses, debts, balance and
+  audit sheets.
+- An audit trail screen: who changed what and when, read-only, filterable and
+  exportable.
+- Ledger lifecycle: manual backup, archive-and-start-a-new-ledger, and
+  read-only browsing of an archived ledger file.
+- Delivery as a Windows executable, plus a static web demo of the same app with
+  an in-memory demo ledger.
 
-This project intentionally uses raw `sqlite3` with a thin repository layer
-(one module per entity under `db/repositories/`), not SQLAlchemy ORM or
-similar. Do not introduce one, even to "simplify" something — the explicit
-SQL is what keeps the append-only invariant enforceable and auditable. If a
-repository function is getting hard to read, refactor within plain SQL/Python,
-not by introducing an object-relational mapper.
+### Non-goals
 
-## 3. Language convention — follow exactly
+Explicitly out of scope; each needs a Brief revision, not a pull request.
 
-- **UI-facing text** (labels, buttons, messages the shop user reads): **Spanish**.
-  Keep it in the centralized strings module (`ui/strings_es.py` or equivalent),
-  not scattered as literals inside view code.
-- **Everything else** — variable/function/table/column names, comments,
-  commit messages, docstrings, error logs, this file, and any other
-  documentation: **English**.
-- Never mix the two within the same layer. If you're writing a DB column name
-  or a Python identifier and you're tempted to write it in Spanish, it's
-  wrong — rename it in English and put the Spanish only in the string that
-  gets shown on screen.
+- Cost, margin or profit tracking of any kind.
+- A customer database, customer accounts, or authentication beyond the
+  name-only user picker (no passwords, no roles, no multi-device access).
+- Shift or schedule concepts in the UI or the data model; shift assignment is
+  informal and stays outside the app.
+- An automatic time-based (e.g. yearly) database split; the only way to start a
+  new ledger file is the explicit archive action.
+- Reporting or analytics beyond the export sheets.
+- Any write path into an archived ledger, importing archived data back into a
+  live ledger, or merging two ledgers.
+- Reconciling, correcting or annotating a recorded cash-count discrepancy.
+- Multi-user concurrent access beyond what SQLite + WAL gives a single local
+  desktop user; no server, sync or network feature.
+- Packaging for any platform other than Windows.
+- Full UI automation or end-to-end test suites; the interactive paths are
+  covered by the manual QA pass.
 
-## 4. Every write must be inside an explicit transaction
+### Success criteria
 
-Any operation that touches more than one table (e.g. creating a sale +
-its items + its payments + stock movements) must be wrapped in a single
-transaction so it either fully commits or fully rolls back. Never leave a
-sale with items but no payments, or a batch with items but missing stock
-movements, as a possible intermediate state.
+Observable, checkable:
 
-## 5. Snapshots vs. references — know which one you're using
+- The shop records its daily sales, expenses, restocks, debts and cash counts in
+  the app instead of the spreadsheet, without a parallel copy.
+- Every sale, expense, restock, debt payment and cash count is traceable to the
+  person who did it and the moment it happened, including every edit and void,
+  and no correction erases the value it replaced.
+- The available balance on screen matches an independent hand recount of the
+  drawer, or the difference is recorded as-is in a cash count.
+- The exported workbook for a date range agrees, to the cent, with what the
+  screens show for the same range.
+- An archived ledger file opened in the app is byte-for-byte identical after
+  being browsed and exported from.
 
-- `sale_items.unit_price_applied` is a **snapshot**: it must never change
-  after the sale, even if the product's catalog price changes later. Do not
-  "helpfully" join against `product_prices` to compute historical sale totals
-  — use the stored snapshot.
-- `batches.expense_id` and similar foreign keys are **references**: they
-  point at the current expense record's `logical_id`, not a copy of its data.
+## Commands
 
-When adding a new field, decide explicitly which one it should be, and match
-existing patterns in the schema rather than guessing.
+- Build (Windows executable): `uv run flet build windows`
+- Build (web demo): `uv run flet publish --base-url /sdb-caja-chica/ --route-url-strategy hash`
+- Test: `uv run pytest`
+- Lint: `uv run ruff check .`
+- Run: `uv run python -m app.main`
 
-## 5a. Cross-entity references point at `logical_id`, not at a physical row
+## Critical constraints
 
-When one entity references another versioned entity (e.g.
-`batches.expense_logical_id` → `expenses.logical_id`), the reference must
-point at the `logical_id`, never at a specific version's `id`. A reference to
-a physical row goes stale the moment that row is superseded by an edit; a
-reference to the `logical_id` always resolves to the current version at read
-time. These references are intentionally not SQL foreign keys (a bare
-`logical_id` isn't unique — only `(logical_id, version)` is), so the calling
-repository is responsible for resolving them (see e.g.
-`resolve_batch_expense` in `batches.py`) and, when writing such a reference,
-for validating that the target `logical_id` actually exists.
+Each of these is developed in the guideline named after it; none has a
+carve-out.
 
-## 6. User attribution
+- **Never `UPDATE` or `DELETE` business data.** An edit is a new row with the
+  same `logical_id` and `version + 1`, with `superseded_at` stamped on the old
+  row; a delete is a new version with `deleted_at` set. Only `users` and the
+  `products.active` flag may be updated in place, plus one-time backfills inside
+  a migration; `schema_version` is insert-only. Details:
+  `guidelines/architecture.md`.
+- **Never store stock or money as a mutable value.** Derive every total by
+  summing the ledger tables at query time; no "current stock" or "current
+  balance" column, cache or in-memory running total.
+- **No ORM, no query builder.** Raw `sqlite3` and one repository module per
+  entity, so the append-only pattern stays visible in the SQL.
+- **Every multi-table write sits in one explicit transaction**, and **the acting
+  user is an explicit argument of every business-data write** and is recorded on
+  the row.
+- **UI text is Spanish and lives only in `app/ui/strings_es.py`.** Everything
+  else — identifiers, schema, comments, `docs/`, `guidelines/`, plans, commit
+  messages — is English.
+- **Schema changes ship as a new numbered file in `app/db/migrations/`**, applied
+  through `schema_version`. `app/db/schema.sql` is a reference copy kept in sync,
+  never a migration, and a past migration is never edited.
+- **Never write to an archived ledger file**, never migrate the original in
+  place, and never merge or import archived data into a live ledger.
+- **Never add a Non-goal.** Cost/margin, customer accounts, shifts, an automatic
+  ledger split, extra reporting: revise the Brief first.
+- **Keep the UI invariants**: the acting user is always visible, the balance is
+  the most prominent number, the price override stays a secondary control, "mark
+  paid" stays one click and abono stays available. `guidelines/design.md`.
+- **Never commit the ledger, its backups, `dev-data/`, or any credential.**
 
-Every business-data write function must accept and store the acting user
-(the currently selected app user, not inferred or defaulted). Never write a
-sale, expense, batch, or debt payment without an explicit user argument. When
-reassigning a record to a different user, this is a new version — do not
-overwrite `registered_by_user`/original user on the existing row.
+## Where to find things
 
-## 7. UI/UX behavior to preserve
-
-- The current user must remain visibly displayed at all times (not just at
-  login) — do not remove or shrink this indicator when adjusting layouts.
-- The available balance must remain the single most prominent number on the
-  main screen.
-- The manual price override on a sale line must stay a secondary/hidden
-  control (not a default-visible field) — it's intentionally low-visibility
-  to avoid accidental edits, per `DESIGN.md` §3.3.
-- The "mark debt as fully paid" action must remain a single, fast, one-click
-  action. Partial payment ("abono") may require one extra step, but must
-  never be blocked or removed — some users legitimately need it.
-- Do not add shift/schedule concepts to the UI or data model — this is an
-  explicit non-goal (see `DESIGN.md` §3.6, §7).
-- Do not add product cost/margin/profit fields or calculations — explicit
-  non-goal (see `DESIGN.md` §3.1, §7).
-
-## 8. Database file / schema changes
-
-- Any schema change must go through a new numbered file in
-  `db/migrations/`, applied via the `schema_version` mechanism — never edit
-  `schema.sql` and expect existing local `.db` files to pick up the change.
-- Do not implement an automatic yearly (or any automatic time-based) database
-  split. The only supported way to start a new ledger file is the explicit
-  "Archive and start a new ledger" action described in `DESIGN.md` §3.9.
-
-## 9. When scope is ambiguous
-
-This app is intentionally small and not meant to grow into a general
-platform. If a request seems to call for a feature beyond what's in
-`DESIGN.md` (customer accounts, multi-user auth, cost/margin tracking,
-reporting/analytics beyond the four Excel sheets, cross-file historical
-queries), implement the smallest thing that satisfies the immediate need and
-flag the scope question rather than building out generalized infrastructure
-speculatively.
-
-## 10. Before submitting a change
-
-Sanity-check against this list:
-
-- [ ] No `UPDATE`/`DELETE` on business tables — only new versions / soft
-      deletes.
-- [ ] No mutable "current stock" / "current balance" columns introduced.
-- [ ] No ORM introduced.
-- [ ] UI strings in Spanish, everything else in English.
-- [ ] Multi-table writes wrapped in one transaction.
-- [ ] Acting user recorded on every business-data write.
-- [ ] Schema changes shipped as a new migration, not an edit to existing
-      migrations or ad-hoc `schema.sql` changes.
+| Need | Location |
+|---|---|
+| Project brief: problem, user, scope, non-goals, success criteria | This file, above |
+| Method: source of truth, workflow, standing rules | `guidelines/workflow.md` |
+| System architecture, boundaries, data flow, data model rules, glossary | `guidelines/architecture.md` |
+| Code conventions, language, patterns, error handling, secrets | `guidelines/code_style.md` |
+| Testing philosophy and tooling, coverage expected | `guidelines/testing.md` |
+| UI/UX: design system, interaction principles, accessibility | `guidelines/design.md` |
+| CI/CD, environments, packaging, versioning and releases | `guidelines/delivery.md` |
+| Non-functional requirements: integrity, performance, privacy, compatibility | `guidelines/non_functional.md` |
+| How documentation is organized and maintained | `guidelines/documentation.md` |
+| How the code currently works (user-facing) | `docs/user/` |
+| How the code currently works (developer-facing) | `docs/dev/` |
+| Active implementation plans (completed plans live only in git history) | `plans/<slug>/plan.md` |
+| Adversarial code and design review procedure | `.agents/skills/ledger-code-reviewer/` |

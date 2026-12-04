@@ -1,4 +1,4 @@
-"""Excel export — DESIGN.md §4, implementation plans #3 Task 3 and #5 Task 5.
+"""Excel export — the five-sheet workbook over a date range.
 
 Produces a five-sheet workbook filtered to a date range and to current
 (non-superseded), non-deleted versions only:
@@ -9,11 +9,11 @@ Produces a five-sheet workbook filtered to a date range and to current
   * **Debts** — customer, note, total, paid, outstanding, status.
   * **Balance summary** — range totals computed via ``domain.balance`` so the
     workbook can never disagree with what the app shows for the same range.
-  * **Auditoría** (plan-05 Task 5.1) — every audit event in the range, all
+  * **Auditoría** — every audit event in the range, all
     categories and change types, with the same summary sentences the screen
     shows.
 
-``export_audit_events`` (plan-05 Task 5.2) writes a single-sheet workbook
+``export_audit_events`` writes a single-sheet workbook
 using the Auditoría screen's **exact current filters**, for handing over
 "everything user X touched in period Y".
 
@@ -199,7 +199,7 @@ def _debt_paid_for_sale(conn: sqlite3.Connection, sale_id: int) -> int:
 def export_range(
     conn: sqlite3.Connection, date_from: date, date_to: date, output_path: str | Path
 ) -> Path:
-    """Write the four-sheet export for ``[date_from, date_to]`` to ``output_path``.
+    """Write the five-sheet export for ``[date_from, date_to]`` to ``output_path``.
 
     Raises ``ValueError`` if the range is empty (``date_from > date_to``); the
     authoritative client-side check lives in ``export_controller.validate_range``
@@ -337,7 +337,7 @@ def _fill_debts_sheet(
 def _fill_audit_sheet(
     workbook: Workbook, conn: sqlite3.Connection, from_ts: int, to_ts: int
 ) -> None:
-    """Fifth sheet (plan-05 Task 5.1): every audit event in the range, across
+    """Fifth sheet: every audit event in the range, across
     all categories and change types — a complete record for that period,
     consistent with how the other four sheets are range-only with no extra
     filtering."""
@@ -352,7 +352,7 @@ def _fill_audit_sheet(
 
 def _write_audit_rows(sheet, events) -> None:
     """Write audit events as rows, reusing the screen's summary builders so
-    the workbook text matches the on-screen text exactly (plan-05 Task 5)."""
+    the workbook text matches the on-screen text exactly."""
     for index, event in enumerate(events, start=2):
         sheet.cell(
             row=index, column=1, value=audit_controller.category_label(event.category)
@@ -372,7 +372,7 @@ def export_audit_events(
     filters: audit_domain.AuditFilters,
     output_path: str | Path,
 ) -> Path:
-    """Dedicated "Exportar esta vista" workbook (plan-05 Task 5.2).
+    """Dedicated "Exportar esta vista" workbook.
 
     A single-sheet workbook using the **exact filters currently active** in
     the Auditoría screen (time range, user, categories, change types) — not

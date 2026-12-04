@@ -59,7 +59,7 @@ def test_opening_cash_respects_as_of_cutoff(conn, user_id):
 
 def test_only_one_row_per_ledger_by_convention(conn, user_id):
     """The repository exposes no update/delete; sums stay well-defined even if
-    more than one insert ever happened (append-only ledger, AGENTS.md §1)."""
+    more than one insert ever happened (append-only ledger)."""
     other = user_id
     opening_cash_repo.record_opening_cash(conn, 10_000, other)
     rows = conn.execute("SELECT COUNT(*) AS c FROM opening_cash").fetchone()["c"]

@@ -1,7 +1,7 @@
 """Pure controller logic for the Excel export screen — no Flet imports.
 
-Date parsing/range validation lives here (plan-03 Task 7 exit criteria: the
-date-range validation is covered by a controller test, not by the view).
+Date parsing/range validation lives here, covered by a controller test rather
+than by the view.
 
 Dates are accepted day-first in several pragmatic spellings the shop user
 actually types: separators can be ``/``, ``-``, ``.`` or whitespace, day/month

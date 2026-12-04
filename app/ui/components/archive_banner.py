@@ -1,7 +1,7 @@
-"""Read-only archive-mode header banner (plan-04 Task 3).
+"""Read-only archive-mode header banner.
 
 While the user browses an archived ledger nobody is "acting" in it, so the
-persistent current-user bar (AGENTS.md §7) is swapped — only while
+persistent current-user bar is swapped — only while
 ``read_only`` is true — for this equally hard-to-miss banner: the archived
 filename plus a clear \"SOLO LECTURA\" label. The balance banner below stays:
 the archived ledger's own historical balance is still useful to see.

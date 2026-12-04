@@ -15,7 +15,7 @@ def record_cash_count(
 
     ``expected_cash`` is computed at insertion time and stored on the row.
     Past ``cash_counts`` rows are never recomputed or "fixed" — a discrepancy
-    is recorded as-is (DESIGN.md §3.7).
+    is recorded as-is.
     """
     expected = compute_available_cash(conn)
     with transaction(conn):

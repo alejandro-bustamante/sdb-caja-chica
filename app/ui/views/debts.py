@@ -128,8 +128,8 @@ def build(
         children: list[ft.Control] = []
         if not read_only:
             # The one-click mark-as-paid and the abono flow are write actions
-            # and are not mounted while browsing an archived ledger (plan-04
-            # Task 3); the row itself (customer, note, totals) stays visible.
+            # and are not mounted while browsing an archived ledger; the row
+            # itself (customer, note, totals) stays visible.
             expand_button = ft.TextButton(
                 strings_es.DEBTS_ABONO_LINK,
                 on_click=lambda e: _toggle_abono(abono_row),

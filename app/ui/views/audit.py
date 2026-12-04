@@ -1,4 +1,4 @@
-"""Auditoría screen (plan-05 Task 3) — a strictly read-only audit trail.
+"""Auditoría screen — a strictly read-only audit trail.
 
 Filter bar: time preset ("Últimas 24 horas" by default so the screen never
 opens by fetching a long ledger's whole history), user (active and inactive —
@@ -6,10 +6,10 @@ an inactive user may still have made changes worth auditing), category
 multi-select, and change-type multi-select. Changing any filter re-queries via
 ``domain.audit`` and resets pagination to the first page. Results are newest
 first, one row per event, with a "Cargar más" pager and an "Exportar esta
-vista" button that mirrors the currently active filters (plan-05 Task 5.2).
+vista" button that mirrors the currently active filters.
 
 This screen has NO create/edit/void/mark-paid controls of any kind — not
-hidden-when-read-only like plan-04's ``session.read_only`` screens, but
+hidden-when-read-only like the other ``session.read_only`` screens, but
 structurally absent, because auditing is never a write path in any session.
 It therefore builds identically against a live ledger and an archived
 (read-only) one; ``session`` is only read for display purposes.

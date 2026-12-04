@@ -4,7 +4,7 @@ A brand-new ledger may start with money already in the drawer. That amount is
 recorded here exactly once (amount 0 records the explicit "started empty"
 choice so onboarding never asks twice) and every balance computation adds it
 as part of the derived ledger sums — there is no cached "current balance"
-anywhere (AGENTS.md §1). The table has no UPDATE/DELETE code paths: a
+anywhere. The table has no UPDATE/DELETE code paths: a
 write-once insert per ledger is the whole contract.
 """
 

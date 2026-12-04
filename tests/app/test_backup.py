@@ -1,4 +1,4 @@
-"""Unit tests for the on-demand backup / archive services (plan-03 Task 7)."""
+"""Unit tests for the on-demand backup / archive services."""
 
 from __future__ import annotations
 

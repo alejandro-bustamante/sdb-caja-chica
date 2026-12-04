@@ -1,4 +1,4 @@
-"""Tests for the normalized audit event query (plan-05 Task 1 exit criteria).
+"""Tests for the normalized audit event query.
 
 An audit tool that silently drops or misattributes events is worse than no
 audit tool, so these tests cover each of the six categories and each of the
@@ -86,7 +86,7 @@ def test_change_types_independently(conn, user_id):
         assert events, f"change type {change_type} should have at least one event"
         assert {e.change_type for e in events} == {change_type}
 
-    # Eliminación is only reachable for ventas and gastos (plan-05 Task 1.1).
+    # Eliminación is only reachable for ventas and gastos.
     eliminated = audit.list_audit_events(conn, change_types=(audit.CHANGE_ELIMINACION,))
     assert {e.category for e in eliminated} <= {audit.CATEGORY_SALES, audit.CATEGORY_EXPENSES}
 
@@ -174,7 +174,7 @@ def test_pagination_matches_count(conn, user_id):
 
 
 def test_deactivate_reactivate_product_produces_zero_events(conn, user_id):
-    """Known limitation (plan-05 Task 1.3): products.active is a plain mutable
+    """Known limitation: products.active is a plain mutable
     flag, so toggling it is invisible to the audit trail. The product's
     creation still counts; the toggles themselves must add nothing."""
     pid = products_repo.create_product(conn, "Azúcar", 1000, user_id)

@@ -123,7 +123,7 @@ def build(
     ]
     if not read_only:
         # Recording a cash count is a write action and is not mounted while
-        # browsing an archived ledger (plan-04 Task 3); the history stays.
+        # browsing an archived ledger; the history stays.
         column_children += [
             ft.Row([counted_field, note_field, record_button], spacing=10),
             status_text,

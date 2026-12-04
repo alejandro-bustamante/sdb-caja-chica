@@ -266,7 +266,7 @@ def build(
     reload_recent()
 
     if read_only:
-        # Browse-only mode (plan-04 Task 3): the whole entry form — lines,
+        # Browse-only mode: the whole entry form — lines,
         # expense split, submit — is a write surface and is not mounted; only
         # the recent-batches list stays.
         return ft.Row([recent_panel], expand=True)

@@ -1,11 +1,11 @@
-"""Normalized audit event query layer (plan-05 Task 1).
+"""Normalized audit event query layer.
 
 The Auditoría screen is a **read-only** query layer over the existing
 append-only tables — no new tables, no denormalized "audit log" that could
 drift out of sync with the real data (that would reintroduce exactly the
-failure mode DESIGN.md §2 exists to prevent). Every event here is derived
-from `sales`, `product_prices`, `batches`/`batch_items`, `expenses`,
-`debt_payments` and `cash_counts` at query time.
+failure mode the append-only design exists to prevent). Every event here is
+derived at query time from `sales`, `product_prices`, `batches`/`batch_items`,
+`expenses`, `debt_payments` and `cash_counts`.
 
 Categories map 1:1 to the six daily nav screens so a user can always connect
 an audit entry back to "the screen where I'd normally see this". Each event
@@ -19,14 +19,14 @@ is classified into exactly one of three change types:
   * eliminacion — any version with `deleted_at` set (voided sale/expense).
 
 Known limitation (do NOT work around): `products.active` is a plain mutable
-flag on the reference-style `products` row (AGENTS.md §1 explicitly allows
-this one plain UPDATE), so activating/deactivating a product produces no row
+flag on the reference-style `products` row (the one table where a plain
+UPDATE is allowed), so activating/deactivating a product produces no row
 anywhere that this module can query and does **not** appear in the audit
 trail. Adding a parallel log table just for that one field would be exactly
 the kind of denormalized, driftable audit log this module exists to avoid.
 
-# TODO(reviewer): products.active has no history; would need Plan #1's
-# decision revisited to version it.
+# PENDING (owner): products.active has no history; versioning it would be a
+# design change and has not been decided.
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ TIME_PRESET_SECONDS = {
 @dataclass(frozen=True)
 class AuditEvent:
     """One normalized audit event, with enough underlying fields for the
-    controller's summary builders (plan-05 Task 2) — nothing is discarded
+    controller's summary builders — nothing is discarded
     here just because the UI doesn't show every field by default.
 
     ``entity_logical_id`` is the versioned entity's logical id for the
@@ -152,9 +152,9 @@ class AuditEvent:
 
 @dataclass(frozen=True)
 class AuditFilters:
-    """The filter state of the Auditoría screen, shared with the Excel export
-    (plan-05 Task 5.2) so the exported workbook uses exactly the same
-    predicates as the on-screen query.
+    """The filter state of the Auditoría screen, shared with the Excel export so
+    the exported workbook uses exactly the same predicates as the on-screen
+    query.
 
     ``None`` means "no restriction" (all users / all categories / all change
     types / no time bound). ``categories``/``change_types`` are tuples of the
@@ -374,7 +374,7 @@ def _where_clause(
     change_types: tuple[str, ...] | None,
 ) -> tuple[str, list]:
     """Shared WHERE fragment + params for list and count queries, so the two
-    can never disagree on what matches (plan-05 Task 1.2)."""
+    can never disagree on what matches."""
     clauses: list[str] = []
     params: list = []
     if since is not None:
@@ -439,7 +439,7 @@ def list_audit_events(
     ``limit=None`` returns every match (used by the Excel exports); a finite
     limit combines with ``offset`` for the screen's "Cargar más" pager.
     All filtering happens in SQL on the derived union — never by fetching
-    everything and filtering in Python (plan-05 Task 1.2).
+    everything and filtering in Python.
     """
     filters = AuditFilters(
         since=since,
